@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ORBIT PULSE v8.0 — Arcade Hub Edition</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #04060D; color: #F8FAFC;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Apple SD Gothic Neo", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; width: 100vw; height: 100dvh;
+    background: radial-gradient(circle at 50% 50%, #0E172A 0%, #04060D 76%);
+    overflow: hidden;
+    transition: background 0.4s ease;
+  }
+  #stage.bg-st1 { background: radial-gradient(circle at 50% 50%, #0E172A 0%, #04060D 76%); }
+  #stage.bg-st2 { background: radial-gradient(circle at 50% 50%, #072924 0%, #041215 58%, #02080A 100%); }
+  #stage.bg-st3 { background: radial-gradient(circle at 50% 50%, #1F113B 0%, #0E071F 58%, #05030D 100%); }
+  #stage.bg-st4 { background: radial-gradient(circle at 50% 50%, #380D16 0%, #17050B 58%, #070204 100%); }
+  #stage.kakuhen { background: radial-gradient(circle at 50% 50%, #4A1408 0%, #260618 52%, #07020A 100%) !important; }
+  #stage.godmode { background: radial-gradient(circle at 50% 50%, #3B0764 0%, #1E1B4B 46%, #050214 100%) !important; }
+  canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: manipulation; }
+
+  .screen { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ==================== 1. TITLE SCREEN ==================== */
+  #screenTitle {
+    align-items: center; justify-content: center; gap: 22px;
+    background: radial-gradient(circle at 50% 50%, rgba(14,23,42,0.42) 0%, rgba(4,6,13,0.86) 75%);
+    cursor: pointer;
+  }
+  .top-util-bar { position: absolute; top: 18px; right: 22px; display: flex; gap: 8px; align-items: center; z-index: 5; }
+  .title-logo {
+    font-size: clamp(50px, 7.5vw, 86px); font-weight: 900; letter-spacing: 0.12em;
+    color: #FFFFFF; text-shadow: 0 0 38px rgba(56,189,248,0.62); text-align: center; line-height: 1.05;
+  }
+  .title-logo span { color: #38BDF8; }
+  .title-ver {
+    font-size: 12.5px; font-weight: 800; letter-spacing: 0.24em; color: #FACC15;
+    padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(250,204,21,0.45);
+    background: rgba(250,204,21,0.1);
+  }
+  @keyframes pulsePrompt { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.97); } }
+  .title-cta {
+    margin-top: 10px; padding: 15px 48px; font-size: 18px; font-weight: 900; letter-spacing: 0.1em;
+    color: #FFFFFF; border: 2px solid #38BDF8; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(37,99,235,0.88), rgba(6,182,212,0.88));
+    box-shadow: 0 0 34px rgba(56,189,248,0.5); cursor: pointer;
+    animation: pulsePrompt 1.8s infinite ease-in-out;
+  }
+
+  /* ==================== 2. CLEAN ARCADE HOME SCREEN ==================== */
+  #screenHome {
+    align-items: center; justify-content: center; gap: 22px;
+    background: radial-gradient(circle at 50% 45%, rgba(15,23,42,0.58) 0%, rgba(4,6,13,0.92) 78%);
+    backdrop-filter: blur(8px);
+    padding: 24px;
+  }
+  .home-top-left { position: absolute; top: 18px; left: 22px; display: flex; gap: 10px; align-items: center; }
+  .stat-chip {
+    font-size: 13px; font-weight: 800; padding: 6px 14px; border-radius: 999px;
+    background: rgba(15,23,42,0.82); border: 1px solid #334155; color: #E2E8F0; font-variant-numeric: tabular-nums;
+  }
+  .stat-chip.gold { background: rgba(245,158,11,0.16); border-color: rgba(251,191,36,0.52); color: #FDE68A; }
+
+  .home-hero-title {
+    font-size: clamp(42px, 6vw, 68px); font-weight: 900; letter-spacing: 0.10em;
+    color: #FFFFFF; text-shadow: 0 0 32px rgba(56,189,248,0.5); line-height: 1;
+  }
+  .home-hero-title span { color: #38BDF8; }
+  .home-stage-indicator {
+    font-size: 13px; font-weight: 800; letter-spacing: 0.08em;
+    padding: 5px 16px; border-radius: 999px;
+    background: rgba(15,23,42,0.75); border: 1px solid #38BDF8; color: #38BDF8;
+  }
+
+  /* Biggest Primary CTA: PLAY */
+  .home-play-btn {
+    width: min(440px, 86%); padding: 24px 36px;
+    font-size: 28px; font-weight: 900; letter-spacing: 0.12em;
+    color: #FFFFFF; border: none; border-radius: 18px; cursor: pointer;
+    background: linear-gradient(90deg, #2563EB 0%, #06B6D4 100%);
+    box-shadow: 0 14px 42px rgba(37,99,235,0.58), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.14s, filter 0.15s;
+  }
+  .home-play-btn:hover { filter: brightness(1.12); transform: translateY(-2px) scale(1.015); }
+  .home-play-btn:active { transform: translateY(1px) scale(0.99); }
+
+  /* 3 Secondary Menu Buttons Row: Stage / Shop / Achievements */
+  .home-menu-row {
+    width: min(640px, 94%);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  }
+  .skill-pager {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 12px; border-radius: 10px; background: rgba(2,6,23,0.65); border: 1px solid #1E293B;
+  }
+  .skill-pager.show { display: flex; }
+  .pager-btn {
+    padding: 5px 14px; border-radius: 7px; border: 1px solid #334155;
+    background: #1E293B; color: #E2E8F0; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  }
+  .pager-btn:hover:not(:disabled) { border-color: #38BDF8; color: #FFFFFF; }
+  .pager-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .pager-title { font-size: 13px; font-weight: 800; color: #38BDF8; }
+  .rank-list { display: flex; flex-direction: column; gap: 7px; }
+  .rank-row {
+    display: grid; grid-template-columns: 44px 1fr auto auto; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 10px; background: rgba(2,6,23,0.7); border: 1px solid #1E293B;
+    font-size: 13.5px; font-weight: 700;
+  }
+  .rank-row.me { border-color: #38BDF8; background: rgba(56,189,248,0.14); }
+  .rank-pos { font-weight: 900; color: #FACC15; font-variant-numeric: tabular-nums; }
+  .rank-score { font-weight: 900; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+  .rank-name-bar { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .rank-input {
+    flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155;
+    background: #020617; color: #FFFFFF; font-size: 13px; font-weight: 700; outline: none;
+  }
+  .rank-input:focus { border-color: #38BDF8; }
+  .home-menu-btn {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    padding: 16px 12px; border-radius: 14px;
+    background: rgba(15, 23, 42, 0.86); border: 1px solid #334155;
+    color: #E2E8F0; font-size: 14px; font-weight: 800; cursor: pointer;
+    transition: border-color 0.15s, transform 0.12s, background 0.15s;
+  }
+  .home-menu-btn:hover { border-color: #38BDF8; background: rgba(30,41,59,0.92); transform: translateY(-2px); color: #FFFFFF; }
+  .home-menu-icon { font-size: 24px; line-height: 1; }
+  .home-badge {
+    position: absolute; top: 8px; right: 10px;
+    font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+    background: #EF4444; color: #FFFFFF; display: none;
+  }
+  .home-badge.show { display: inline-block; }
+
+  .home-next-bar {
+    width: min(560px, 92%);
+    background: rgba(15,23,42,0.68); border: 1px solid rgba(51,65,85,0.75);
+    border-radius: 12px; padding: 9px 14px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .nr-top { display: flex; justify-content: space-between; font-size: 12px; color: #CBD5E1; font-weight: 700; }
+  .nr-track { height: 6px; background: #020617; border-radius: 999px; overflow: hidden; }
+  .nr-fill { height: 100%; background: linear-gradient(90deg, #38BDF8, #10B981, #FBBF24); transition: width 0.3s ease; }
+
+  /* ==================== SUB-MODAL (Stage / Shop / Ach) ==================== */
+  #homeModal {
+    position: absolute; inset: 0; z-index: 25;
+    background: rgba(4, 6, 13, 0.84); backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #homeModal.open { display: flex; }
+  .modal-card {
+    width: min(820px, 95%); max-height: 86%;
+    background: rgba(15, 23, 42, 0.97); border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 18px; padding: 20px 24px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #1E293B; padding-bottom: 12px; }
+  .modal-title { font-size: 20px; font-weight: 900; color: #FFFFFF; }
+  .modal-close {
+    padding: 6px 14px; border-radius: 8px; border: 1px solid #475569;
+    background: #1E293B; color: #E2E8F0; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .modal-close:hover { border-color: #94A3B8; color: #FFFFFF; }
+  .shop-subtabs { display: none; gap: 8px; }
+  .shop-subtabs.show { display: flex; }
+  .subtab-btn {
+    padding: 7px 16px; border-radius: 9px; font-size: 13px; font-weight: 800;
+    border: 1px solid #334155; background: rgba(30,41,59,0.6); color: #94A3B8; cursor: pointer;
+  }
+  .subtab-btn.active { background: #1D4ED8; border-color: #60A5FA; color: #FFFFFF; }
+  .modal-body { overflow-y: auto; padding-right: 4px; }
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: rgba(2, 6, 23, 0.7); border: 1px solid #334155; border-radius: 12px; padding: 11px 13px;
+  }
+  .shop-item.equipped { border-color: #10B981; background: rgba(16,185,129,0.10); }
+  .shop-item.claimable { border-color: #FACC15; background: rgba(250,204,21,0.12); }
+  .si-info { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+  .si-name { font-size: 13.5px; font-weight: 800; color: #F8FAFC; }
+  .si-desc { font-size: 11.5px; color: #94A3B8; line-height: 1.4; }
+  .si-mult { font-size: 11px; font-weight: 800; color: #FACC15; }
+  .buy-btn {
+    padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: 800;
+    border: none; cursor: pointer; white-space: nowrap; background: #F59E0B; color: #0F172A;
+  }
+  .buy-btn:disabled { background: #1E293B; color: #64748B; cursor: not-allowed; }
+  .buy-btn.equip { background: #10B981; color: #052E16; }
+
+  /* ==================== 3. PLAY HUD (Ultra Clear & Translucent Rush) ==================== */
+  .hud {
+    position: absolute; top: 14px; left: 20px; right: 20px;
+    display: none; grid-template-columns: 1fr auto 1fr; align-items: start;
+    pointer-events: none; z-index: 6;
+  }
+  .hud.active { display: grid; }
+  .hud-left { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .hud-center { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+
+  .score-row { display: flex; align-items: baseline; gap: 8px; }
+  .hud-score { font-size: 36px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: #FFFFFF; text-shadow: 0 0 22px rgba(56,189,248,0.55); }
+  .rank-pill { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(56,189,248,0.18); color: #38BDF8; border: 1px solid rgba(56,189,248,0.5); }
+  .stage-pill { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: rgba(148,163,184,0.16); border: 1px solid rgba(148,163,184,0.35); }
+  .hud-best { font-size: 12px; color: #94A3B8; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Non-obstructive Bottom-Left Translucent Slot Dock */
+  .slot-dock {
+    position: absolute; bottom: 38px; left: 20px; z-index: 8; pointer-events: none;
+    display: none; flex-direction: column; gap: 6px; align-items: flex-start;
+  }
+  .slot-dock.active { display: flex; }
+  .slot-box {
+    background: rgba(15, 23, 42, 0.56); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; backdrop-filter: blur(6px);
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.18s;
+  }
+  .rush-hud.god {
+    background: linear-gradient(135deg, rgba(168,85,247,0.44) 0%, rgba(236,72,153,0.42) 50%, rgba(250,204,21,0.40) 100%) !important;
+    box-shadow: 0 0 36px rgba(236,72,153,0.55);
+  }
+  .rush-hud.god .rush-gauge-fill {
+    background: linear-gradient(90deg, #38BDF8, #A855F7, #EC4899, #FACC15, #4ADE80);
+  }
+  .slot-box.spinning { border-color: #38BDF8; box-shadow: 0 0 18px rgba(56,189,248,0.42); }
+  .slot-box.reach { border-color: #EF4444; box-shadow: 0 0 26px rgba(239,68,68,0.78); transform: scale(1.06); }
+  .slot-box.win { border-color: #FACC15; box-shadow: 0 0 32px rgba(250,204,21,0.88); transform: scale(1.08); }
+  .slot-head { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; font-weight: 900; color: #94A3B8; }
+  .slot-status { color: #38BDF8; }
+  .slot-box.reach .slot-status { color: #FCA5A5; }
+  .slot-box.win .slot-status { color: #FDE047; }
+  .reels { display: flex; gap: 5px; }
+  .reel { width: 36px; height: 36px; border-radius: 7px; background: rgba(2,6,23,0.85); border: 1px solid #334155; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 900; }
+  .reel.gold { color: #FACC15; border-color: #F59E0B; text-shadow: 0 0 12px rgba(250,204,21,0.85); }
+  .slot-charge { display: flex; gap: 4px; }
+  .sc-seg { flex: 1; height: 5px; border-radius: 999px; background: rgba(51,65,85,0.75); }
+  .sc-seg.on { background: #38BDF8; box-shadow: 0 0 8px #38BDF8; }
+  .slot-box.spinning .sc-seg.on { background: #FACC15; box-shadow: 0 0 8px #FACC15; }
+
+  /* Active Slot Buff Pill */
+  .buff-pill {
+    display: none; font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.22); border: 1px solid #34D399; color: #A7F3D0;
+  }
+  .buff-pill.active { display: inline-block; }
+
+  .mission-box { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; padding: 6px 14px; min-width: 280px; backdrop-filter: blur(6px); }
+  .mission-top { display: flex; justify-content: space-between; font-size: 11.5px; color: #E2E8F0; gap: 12px; margin-bottom: 4px; font-weight: 800; }
+  .mission-reward { color: #FDE047; font-weight: 900; }
+  .mission-bar { height: 5px; background: rgba(15,23,42,0.75); border-radius: 999px; overflow: hidden; }
+  .mission-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #FBBF24); transition: width 0.14s linear; }
+
+  /* Translucent, Frameless GOLD RUSH Top HUD (non-obstructive!) */
+  @keyframes rushDangerPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .rush-hud {
+    display: none; flex-direction: column; gap: 5px;
+    min-width: 340px; padding: 7px 16px 8px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(140, 42, 10, 0.38) 0%, rgba(80, 12, 36, 0.34) 100%);
+    backdrop-filter: blur(5px);
+  }
+  .rush-hud.active { display: flex; }
+  .rush-hud.danger { background: rgba(153, 27, 27, 0.42); animation: rushDangerPulse 0.4s infinite ease-in-out; }
+  .rush-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+  .rush-left { display: flex; align-items: center; gap: 8px; }
+  .rush-title {
+    font-size: 15px; font-weight: 900; letter-spacing: 0.08em;
+    color: #FEF08A; text-shadow: 0 0 12px rgba(250,204,21,0.75);
+  }
+  .rush-badge { font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: rgba(250,204,21,0.88); color: #450A0A; }
+  .rush-timer { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; font-weight: 900; color: #FEF08A; line-height: 1; text-shadow: 0 0 12px rgba(250,204,21,0.7); }
+  .rush-hud.danger .rush-timer { color: #FCA5A5; }
+  .rush-gauge-wrap { height: 7px; border-radius: 999px; background: rgba(15, 23, 42, 0.45); overflow: hidden; }
+  .rush-gauge-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #F59E0B, #FEF08A); box-shadow: 0 0 12px rgba(250,204,21,0.7); transition: width 0.08s linear; }
+  .rush-sub { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: rgba(254, 240, 138, 0.85); }
+
+  /* 5-Consecutive JUST Pips */
+  .p-streak { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #FDE68A; font-weight: 800; }
+  .p-pip { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #F59E0B; background: rgba(245,158,11,0.12); transition: all 0.15s; }
+  .p-pip.on { background: #FACC15; box-shadow: 0 0 12px #FACC15; transform: scale(1.2); }
+
+  .shard-pill { display: flex; align-items: center; gap: 6px; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.5); padding: 4px 13px; border-radius: 999px; font-size: 16px; font-weight: 900; color: #FDE68A; font-variant-numeric: tabular-nums; }
+  .shield-wrap { display: flex; align-items: center; gap: 7px; background: rgba(15,23,42,0.65); padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(16,185,129,0.3); }
+  .shield-lbl { font-size: 11px; font-weight: 800; color: #A7F3D0; }
+  .shields { display: flex; gap: 6px; }
+  .shield-dot { width: 14px; height: 14px; border-radius: 50%; background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,0.85); transition: transform 0.2s, background 0.2s; }
+  .shield-dot.lost { background: #1E293B; box-shadow: none; border: 1px solid #475569; transform: scale(0.78); }
+
+  .play-controls { position: absolute; bottom: 14px; right: 20px; display: none; gap: 8px; z-index: 10; }
+  .play-controls.active { display: flex; }
+  .ctrl-btn { background: rgba(15, 23, 42, 0.85); color: #CBD5E1; border: 1px solid #334155; border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .ctrl-btn:hover { border-color: #38BDF8; color: #FFFFFF; }
+  .play-hint { position: absolute; bottom: 15px; left: 20px; font-size: 11.5px; color: #64748B; pointer-events: none; z-index: 5; display: none; }
+  .play-hint.active { display: block; }
+
+  /* ==================== 4. GAME OVER POPUP ==================== */
+  #popupGameOver { align-items: center; justify-content: center; background: rgba(4, 6, 13, 0.78); backdrop-filter: blur(8px); z-index: 30; }
+  .popup-card {
+    width: min(560px, 92%); background: rgba(15, 23, 42, 0.97); border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 20px; padding: 24px 26px; box-shadow: 0 28px 70px rgba(0,0,0,0.8);
+    display: flex; flex-direction: column; gap: 14px; text-align: center;
+  }
+  .popup-title { font-size: 28px; font-weight: 900; letter-spacing: 0.08em; color: #F8FAFC; }
+  .tease-line { font-size: 13px; font-weight: 800; color: #FDE047; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 8px; padding: 7px 12px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: rgba(2, 6, 23, 0.65); border-radius: 12px; padding: 12px; border: 1px solid rgba(51,65,85,0.6); }
+  .s-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .s-num { font-size: 21px; font-weight: 900; color: #38BDF8; font-variant-numeric: tabular-nums; }
+  .s-num.gold { color: #FBBF24; }
+  .s-lbl { font-size: 10.5px; color: #94A3B8; }
+
+  .ad-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ad-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; border: 1px solid rgba(251,191,36,0.55); background: linear-gradient(90deg, rgba(180,83,9,0.35), rgba(217,119,6,0.22)); color: #FEF08A; cursor: pointer; }
+  .ad-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .ad-btn.revive { border-color: rgba(16,185,129,0.6); background: linear-gradient(90deg, rgba(5,150,105,0.35), rgba(16,185,129,0.22)); color: #A7F3D0; }
+
+  .popup-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 2px; }
+  .btn-retry { padding: 13px 18px; font-size: 15px; font-weight: 900; border: none; border-radius: 10px; cursor: pointer; background: linear-gradient(90deg, #2563EB, #06B6D4); color: #FFFFFF; box-shadow: 0 8px 24px rgba(37,99,235,0.45); }
+  .btn-home { padding: 13px 18px; font-size: 14px; font-weight: 800; border: 1px solid #475569; border-radius: 10px; cursor: pointer; background: rgba(30, 41, 59, 0.9); color: #E2E8F0; }
+  .btn-home:hover { border-color: #94A3B8; color: #FFFFFF; }
+
+  #hypeBanner {
+    position: absolute; top: 108px; left: 50%; transform: translate(-50%, -14px) scale(0.85);
+    background: linear-gradient(90deg, #F59E0B, #DC2626); color: #FFFFFF; font-size: 15px; font-weight: 900;
+    padding: 8px 22px; border-radius: 999px; box-shadow: 0 10px 30px rgba(245,158,11,0.55);
+    opacity: 0; pointer-events: none; z-index: 35; transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22,1,0.36,1); white-space: nowrap;
+  }
+  #hypeBanner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+  #adSimModal { position: absolute; inset: 0; background: rgba(2,6,23,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 45; text-align: center; }
+  #adSimModal.show { display: flex; }
+  .ad-sim-box { border: 1px solid #334155; border-radius: 14px; padding: 26px 36px; background: #0F172A; max-width: 440px; }
+
+  /* Responsive Mobile Portrait & Small Screen Fixes */
+  @media (max-width: 720px) {
+    .hud {
+      top: 10px; left: 12px; right: 12px;
+      grid-template-columns: 1fr auto;
+      row-gap: 8px;
+    }
+    .hud-center {
+      grid-column: 1 / -1; order: 3; width: 100%;
+    }
+    .hud-score { font-size: 28px; }
+    .mission-box { min-width: 0; width: 100%; padding: 5px 10px; }
+    .rush-hud { min-width: 0; width: 100%; padding: 6px 12px; }
+    .rush-title { font-size: 13px; }
+    .rush-timer { font-size: 18px; }
+    .slot-dock { bottom: 48px; left: 12px; }
+    .reel { width: 30px; height: 30px; font-size: 16px; }
+    .play-controls { bottom: 10px; right: 12px; }
+    .play-hint { display: none !important; }
+    .shop-grid { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .ad-strip { grid-template-columns: 1fr; }
+    .home-menu-row { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .home-menu-btn { padding: 12px 6px; font-size: 12px; }
+    .home-play-btn { padding: 18px 24px; font-size: 22px; }
+    .home-top-left { top: 12px; left: 12px; gap: 6px; }
+    .top-util-bar { top: 12px; right: 12px; gap: 6px; }
+    .stat-chip { font-size: 11.5px; padding: 4px 10px; }
+    #hypeBanner { top: 132px; font-size: 13px; padding: 7px 16px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  }
+</style>
+</head>
+<body>
+<div id="stage" class="bg-st1">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <!-- 1. TITLE SCREEN -->
+  <div id="screenTitle" class="screen active">
+    <div class="top-util-bar">
+      <button class="ctrl-btn" id="btnLangTitle">🌐 日本語</button>
+      <button class="ctrl-btn" id="btnFxTitle">✨ FX: ON</button>
+      <button class="ctrl-btn" id="btnVolTitle">🔊 ON</button>
+    </div>
+    <div class="title-ver">ARCADE EDITION v8.0</div>
+    <div class="title-logo">ORBIT <span>PULSE</span></div>
+    <button class="title-cta" id="btnEnterHome">TAP TO START</button>
+  </div>
+
+  <!-- 2. CLEAN ARCADE HOME SCREEN (Title -> Big PLAY -> Stage / Shop / Ach) -->
+  <div id="screenHome" class="screen">
+    <div class="home-top-left">
+      <div class="stat-chip" id="homeBestChip">BEST 0</div>
+      <div class="stat-chip gold">💎 <span id="homeShards">0</span></div>
+    </div>
+    <div class="top-util-bar">
+      <button class="ctrl-btn" id="btnLangHome">🌐 日本語</button>
+      <button class="ctrl-btn" id="btnFxHome">✨ FX: ON</button>
+      <button class="ctrl-btn" id="btnVolHome">🔊 ON</button>
+    </div>
+
+    <div class="home-hero-title">ORBIT <span>PULSE</span></div>
+    <div class="home-stage-indicator" id="homeStageIndicator">ST.1 NEON ORBIT (×1.0)</div>
+
+    <button class="home-play-btn" id="btnPlayFromHome">▶ PLAY</button>
+
+    <div class="home-menu-row">
+      <button class="home-menu-btn" id="btnOpenStages">
+        <span class="home-menu-icon">🗺️</span>
+        <span id="menuStageLabel">ステージ</span>
+      </button>
+      <button class="home-menu-btn" id="btnOpenShop">
+        <span class="home-menu-icon">🛒</span>
+        <span id="menuShopLabel">ショップ</span>
+      </button>
+      <button class="home-menu-btn" id="btnOpenAch">
+        <span class="home-menu-icon">🏆</span>
+        <span id="menuAchLabel">実績</span>
+        <span class="home-badge" id="homeAchBadge">0</span>
+      </button>
+      <button class="home-menu-btn" id="btnOpenRank">
+        <span class="home-menu-icon">👑</span>
+        <span id="menuRankLabel">ランキング</span>
+      </button>
+    </div>
+
+    <div class="home-next-bar">
+      <div class="nr-top">
+        <span id="nrLabel"></span>
+        <span id="nrPct" style="color:#FBBF24">0%</span>
+      </div>
+      <div class="nr-track"><div class="nr-fill" id="nrFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- HOME SUB-MODAL (Stage / Shop / Achievements) -->
+  <div id="homeModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <div class="modal-title" id="modalTitle">ショップ</div>
+          <div class="shop-subtabs" id="shopSubtabs">
+            <button class="subtab-btn active" id="subtabSkill">⚡ スキル</button>
+            <button class="subtab-btn" id="subtabSkin">🎨 スキン</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="stat-chip gold">💎 <span id="modalShards">0</span></div>
+          <button class="modal-close" id="btnCloseModal">✕</button>
+        </div>
+      </div>
+      <div class="skill-pager" id="skillPager">
+        <button class="pager-btn" id="btnPrevPage">◀ PREV</button>
+        <div class="pager-title" id="pagerTitle">PAGE 1 / 3</div>
+        <button class="pager-btn" id="btnNextPage">NEXT ▶</button>
+      </div>
+      <div class="modal-body">
+        <div class="shop-grid" id="modalGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PLAY HUD -->
+  <div class="hud" id="playHud">
+    <div class="hud-left">
+      <div class="score-row">
+        <div class="hud-score" id="hudScore">0</div>
+        <div class="rank-pill" id="hudRank">RANK D</div>
+        <div class="stage-pill" id="hudStagePill">ST.1</div>
+      </div>
+      <div class="hud-best" id="hudBest">BEST 0</div>
+    </div>
+
+    <div class="hud-center">
+      <div class="mission-box" id="missionBox">
+        <div class="mission-top">
+          <span id="missionText">...</span>
+          <span class="mission-reward" id="missionReward">+90 💎</span>
+        </div>
+        <div class="mission-bar"><div class="mission-fill" id="missionFill"></div></div>
+      </div>
+
+      <!-- Translucent, Frameless GOLD RUSH HUD -->
+      <div class="rush-hud" id="rushHud">
+        <div class="rush-top">
+          <div class="rush-left">
+            <span class="rush-title" id="rushTitle">⚡ GOLD RUSH</span>
+            <span class="rush-badge" id="rushBadge">1 CHAIN · ×6</span>
+          </div>
+          <div class="rush-timer" id="rushTimerText">10.0s</div>
+        </div>
+        <div class="rush-gauge-wrap"><div class="rush-gauge-fill" id="rushGaugeFill"></div></div>
+        <div class="rush-sub">
+          <span id="rushSubLeft">ALL JUST · SHARDS ×3</span>
+          <span id="rushSubRight">1 MISS = BREAK!</span>
+        </div>
+      </div>
+
+      <!-- 5-Consecutive JUST Charge -->
+      <div class="p-streak" id="pStreakWrap">
+        <span id="pStreakLabel">確変(5連続JUST):</span>
+        <div class="p-pip" id="pip0"></div>
+        <div class="p-pip" id="pip1"></div>
+        <div class="p-pip" id="pip2"></div>
+        <div class="p-pip" id="pip3"></div>
+        <div class="p-pip" id="pip4"></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="shard-pill">💎 <span id="hudShards">0</span></div>
+      <div id="hudShields" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="slot-dock" id="slotDock">
+    <div class="buff-pill" id="buffPill">🌀 SLOW-MO</div>
+    <div class="slot-box" id="slotBox" style="display:none">
+      <div class="slot-head">
+        <span id="slotLabel">JUST SLOT</span>
+        <span class="slot-status" id="slotStatus">0/3 JUST</span>
+      </div>
+      <div class="reels">
+        <div class="reel" id="reel0">💎</div>
+        <div class="reel" id="reel1">👑</div>
+        <div class="reel" id="reel2">7</div>
+      </div>
+      <div class="slot-charge">
+        <div class="sc-seg" id="sc0"></div>
+        <div class="sc-seg" id="sc1"></div>
+        <div class="sc-seg" id="sc2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="play-hint" id="playHint"></div>
+  <div class="play-controls" id="playControls">
+    <button class="ctrl-btn" id="btnFxPlay">✨ FX: ON</button>
+    <button class="ctrl-btn" id="btnVolPlay">🔊 ON</button>
+    <button class="ctrl-btn" id="btnBackHome">🏠 HOME</button>
+  </div>
+
+  <!-- 4. GAME OVER POPUP -->
+  <div id="popupGameOver" class="screen">
+    <div class="popup-card">
+      <div class="popup-title">GAME OVER</div>
+      <div class="tease-line" id="teaseLine" style="display:none"></div>
+      <div class="summary-grid">
+        <div class="s-cell"><div class="s-num" id="resScore">0</div><div class="s-lbl" id="lblScore">SCORE</div></div>
+        <div class="s-cell"><div class="s-num" id="resCombo">0</div><div class="s-lbl" id="lblCombo">MAX COMBO</div></div>
+        <div class="s-cell"><div class="s-num gold" id="resSlot">0</div><div class="s-lbl" id="lblSlot">スロット当選</div></div>
+        <div class="s-cell"><div class="s-num gold" id="resEarned">+0 💎</div><div class="s-lbl" id="lblEarned">今回獲得</div></div>
+      </div>
+      <div class="ad-strip">
+        <button class="ad-btn revive" id="btnAdRevive"></button>
+        <button class="ad-btn" id="btnAdDouble"></button>
+      </div>
+      <div class="popup-actions">
+        <button class="btn-retry" id="btnRetry">↻ リトライ</button>
+        <button class="btn-home" id="btnGoHome">🏠 ホームへ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hypeBanner">⚡ GOLD RUSH!</div>
+
+  <div id="adSimModal">
+    <div class="ad-sim-box">
+      <div style="font-size:12px;color:#94A3B8;margin-bottom:6px">REWARDED AD SIMULATION</div>
+      <div id="adSimTitle" style="font-size:19px;font-weight:800;color:#FDE047;margin-bottom:10px"></div>
+      <div id="adSimCount" style="font-size:36px;font-weight:900;color:#38BDF8">2</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const GAME_CONFIG = {
+    version: '8.0',
+    saveKey: 'orbit_pulse_v5',
+    initSpeed: 2.40, maxSpeed: 5.55, rushSpeedCap: 3.95, speedRampDivisor: 19.0,
+    initArc: 0.72, minArc: 0.23, arcShrinkPerHit: 0.015, coyoteRad: 0.030, justRatio: 0.21,
+    justsPerSlot: 3,         // 3 JUST hits -> Slot Spin!
+    justStreakForRush: 5,    // 5 consecutive JUST hits -> GOLD RUSH!
+    maxShields: 3,           // Max 3 stacked shields; +1 on JUST, -1 on miss
+    baseSlotWinRate: 0.40, rushSlotWinRate: 0.62,
+    baseRushDurationSec: 10.0, goldenArcChanceNormal: 0.06, goldenArcChanceRush: 0.12
+  };
+
+  const STAGES = [
+    { id: 'st1', idx: 0, bgClass: 'bg-st1', badge: 'ST.1', accent: '#38BDF8', cost: 0,     scoreReq: 0,     scoreMult: 1.0, shardMult: 1.0,  speedWave: 0.0,  arcDrift: 0.0,  sameDirChance: 0.0 },
+    { id: 'st2', idx: 1, bgClass: 'bg-st2', badge: 'ST.2', accent: '#10B981', cost: 5000,  scoreReq: 4000,  scoreMult: 1.3, shardMult: 1.35, speedWave: 0.24, arcDrift: 0.0,  sameDirChance: 0.0 },
+    { id: 'st3', idx: 2, bgClass: 'bg-st3', badge: 'ST.3', accent: '#A855F7', cost: 12000, scoreReq: 12000, scoreMult: 1.6, shardMult: 1.7,  speedWave: 0.0,  arcDrift: 0.58, sameDirChance: 0.0 },
+    { id: 'st4', idx: 3, bgClass: 'bg-st4', badge: 'ST.4', accent: '#F43F5E', cost: 25000, scoreReq: 25000, scoreMult: 2.2, shardMult: 2.3,  speedWave: 0.22, arcDrift: 0.65, sameDirChance: 0.28 }
+  ];
+
+  const LANG_ORDER = ['ja', 'en', 'ko', 'zh', 'es'];
+  const I18N = {
+    ja: {
+      flag: '🌐 日本語', titleCta: 'ホームへ進む (Space / タップ)',
+      hint: 'JUST 3回でスロット回転 ｜ 5連続JUSTで確変 ｜ JUST命中でシールド+1回復(最大3)',
+      streakLabel: '確変(5連続JUST):', slotLabel: 'JUST SLOT', slotSpin: '回転中...', slotReach: '🔥 激アツリーチ!!',
+      slotRespin: '⚡ 復活再抽選!!',
+      rushTitle: '⚡ 確変 GOLD RUSH', godTitle: '👑 超絶 GOD MODE', godSubLeft: 'スコア×20 · シャード×5 · 超高速', godSubRight: '⚠ 7秒限定・1ミス即終了!', toastGod: '👑 超絶モード突入!! 7秒間 スコア×20 ＆ シャード×5（1ミス終了）!', rushSubLeft: '全ヒットJUST・シャード×3', rushSubRight: '⚠ 1ミスで確変終了!', chainUnit: '連',
+      menuStage: 'ステージ', menuShop: 'ショップ', menuAch: '実績', menuRank: 'ランキング', pageNames: ['1/3 基礎・精度', '2/3 確変・スロット', '3/3 極限・やり込み'], rankNote: '※現在は端末内＋リーグ目標ランキング（Firebase連携で世界共有化が可能）',
+      playBtn: '▶ PLAY', retryBtn: '↻ リトライ (Space)', homeBtn: '🏠 ホームへ',
+      lblScore: 'SCORE', lblCombo: 'MAX COMBO', lblSlot: 'スロット当選', lblEarned: '今回獲得',
+      adRevive: '🎬 広告で復活（コンボ維持）', adDouble: '🎬 広告で今回シャード2倍',
+      adSimRevive: '動画再生中 → 復活＆シールド2回復', adSimDouble: n => `動画再生中 → +${n} 💎 追加獲得`,
+      equipped: '装備中', equip: '装備する', selected: '選択中', select: '選択する',
+      claimed: '受取済', claim: n => `受取 +${n}💎`,
+      stageFreeUnlock: s => `または BEST ${s.toLocaleString()}点で無料解放`,
+      stageMult: (sm, dm) => `スコア×${sm} / シャード×${dm}`, sameDirWarn: '⚡ 逆回転なし!!',
+      allUnlocked: '全ステージ・強化・スキン解放済み！',
+      canUnlock: name => `🎉「${name}」がショップで今すぐ解放できます！`,
+      nextUnlock: (name, rem) => `次の報酬「${name}」まで あと ${rem} 💎`,
+      newRec: diff => `🔥 NEW RECORD!! 自己ベストを +${diff}点 更新！`,
+      closeRec: diff => `惜しい!! 自己ベストまであと ${diff}点！`,
+      arcGold: '★確変!', arcExtend: '★継続!', rushBreak: '💥 確変終了!!',
+      toastRush: (r, m) => `⚡ 確変突入!! GOLD RUSH (${r}・×${m})`,
+      toastExtend: (c, m) => `🔥 確変継続!! ${c}連チャン (+5.5s / ×${m})`,
+      toast777: '🎰 777 GOD JACKPOT!! +1,500点 & +300💎 & 確変!',
+      toastGem: g => `🎰 SHARD RAIN 💎💎💎 +${g} 💎!`,
+      toastBolt: p => `🎰 SCORE BLAST ⚡⚡⚡ +${p}点 & +60💎!`,
+      toastSlow: '🎰 SLOW-MO ZONE 🌀🌀🌀 5秒間スロー発動!',
+      toastGiant: '🎰 GIANT ARC 🎯🎯🎯 次の3打ターゲット2倍!',
+      toastMission: n => `MISSION CLEAR! +${n} 💎`, toastRank: (r, n) => `${r} 到達! ボーナス +${n} 💎`,
+      toastRevive: '復活完了！コンボ継続で再開！', toastDouble: 'シャード2倍獲得！',
+      toastStageUnlock: name => `🗺️ ステージ「${name}」解放！`,
+      hypeMax: '脳汁MAX!!!!!', rGold: '★黄金アーク', r5Just: '5連続JUST', r777: 'スロット777',
+      stages: [
+        ['ST.1 NEON ORBIT', '基本ステージ。純粋なスピードと精度勝負'],
+        ['ST.2 PULSE WAVE', 'ギミック：衛星がリズミカルに加減速する波動軌道'],
+        ['ST.3 PHANTOM RING', 'ギミック：ターゲット弧が軌道上を移動し続ける幻影戦'],
+        ['ST.4 SUPERNOVA', '最高難度：加減速＋移動弧＋時おり逆回転しないフェイント']
+      ],
+      missions: ['確変(GOLD RUSH)に突入する', 'スロットで1回当選する', '1プレイで5,000点突破', 'JUSTを10回決める', '確変を2連チャンさせる'],
+      subSkill: '⚡ スキル強化', subSkin: '🎨 スキン', homeConfirm: 'もう1回でホーム',
+      skins: {
+        cyan: '初期標準。視認性の高いネオンシアン軌道',
+        gold: '太陽のような黄金軌道と白金コアの閃光',
+        emerald: '電脳空間風の深緑パルスとライム残像',
+        arctic: '透き通る氷結ブルーとクリスタル発光',
+        magenta: 'サイバーパンクなピンク＆紫のネオン波紋',
+        crimson: '灼熱の深紅軌道とマグマオレンジの衝撃波',
+        amethyst: '高貴な紫水晶のオーラと白銀スターコア',
+        toxic: '鮮烈な蛍光ライム＆エレクトリック残像',
+        obsidian: '漆黒に白銀と紅が走る高コントラスト仕様',
+        prism: '7色に常時シフトする最高峰の虹色超新星'
+      },
+      upgrades: {
+        justZone: ['JUST MAGNIFIER', '中央のJUST判定幅を+18%/Lv拡大（見た目も広がる）'],
+        arcWiden: ['ARC WIDENER', 'ターゲット弧の全体幅を+9%/Lv拡大しミスを減らす'],
+        goldRate: ['GOLDEN MAGNET', '★黄金アーク出現率+3%/Lv（確変に入りやすくなる）'],
+        shardTycoon: ['SHARD TYCOON', 'すべての獲得シャード量を+35%/Lvアップ'],
+        scoreBoost: ['SCORE OVERDRIVE', 'すべての獲得スコアを+20%/Lv底上げ'],
+        rushMaster: ['RUSH MASTER', '確変時間+2.5秒/Lv ＆ 確変スコア倍率+1/Lv'],
+        slotOC: ['SLOT OVERCLOCK', 'Lv1:当選率+12% / Lv2:2 JUSTでスロット回転!'],
+        slowExtend: ['SLOW-MO EXTEND', 'スロットの🌀スロー効果時間を+3秒/Lv延長'],
+        comboSaver: ['COMBO SAVER', '通常ミス時にコンボが0にならず50%(Lv2で75%)維持'],
+        coyoteGrace: ['COYOTE GRACE', 'ギリギリ入力の猶予判定を+0.012rad/Lv拡大'],
+        speedBrake: ['SPEED BRAKE', '最高回転速度を-6%/Lv抑えて高コンボを安定化'],
+        giantExtend: ['GIANT EXTEND', 'スロットの🎯巨大弧の持続打数を+1打/Lv追加'],
+        respinLuck: ['RESPIN LUCK', 'スロットリーチ外れ時の復活再抽選率+12%/Lv'],
+        godSurge: ['GOD SURGE', '👑GODモードの倍率を×25 / ×30 / ×40へ超強化'],
+        startCombo: ['START MOMENTUM', 'プレイ開始時からコンボ +3 / +6 / +10で開幕'],
+        jackpotMult: ['JACKPOT MULTIPLIER', 'スロット大当たり時の配当を+40%/Lvアップ'],
+        ascension: ['ASCENSION CORE', '究極やり込み：全スコア＆全シャード +30%/Lv'],
+        aegisGuard: ['AEGIS GUARD', '確変中の1ミス即終了を1プレイ1回だけ無効化']
+      },
+      achs: [
+        ['初めての確変', 'GOLD RUSHに1回突入する'], ['スロット大当たり777', 'スロットで777を揃える'],
+        ['スロットの常連', '累計5回スロット当選する'], ['ハイスコアラー', '1プレイで15,000点以上獲得'],
+        ['精密ドライバー', '累計JUST 60回達成'], ['シャード長者', '累計5,000シャード獲得']
+      ]
+    },
+    en: {
+      flag: '🌐 EN', titleCta: 'TAP TO START',
+      hint: '3 JUST = Slot Spin | 5 JUST Streak = GOLD RUSH | JUST heals +1 Shield (Max 3)',
+      streakLabel: 'RUSH (5 JUST):', slotLabel: 'JUST SLOT', slotSpin: 'SPINNING...', slotReach: '🔥 HOT REACH!!',
+      slotRespin: '⚡ RESPIN WIN!!',
+      rushTitle: '⚡ GOLD RUSH', rushSubLeft: 'ALL JUST · SHARDS ×3', rushSubRight: '⚠ 1 MISS = RUSH BREAK!', godTitle: '👑 TRANSCENDENCE GOD MODE', godSubLeft: 'SCORE ×20 · SHARDS ×5 · OVERDRIVE', godSubRight: '⚠ 7s ONLY · 1 MISS = BREAK!', toastGod: '👑 GOD MODE!! 7s SCORE ×20 & SHARDS ×5 (1 MISS BREAK)!', chainUnit: ' CHAIN',
+      menuStage: 'STAGES', menuShop: 'SHOP', menuAch: 'ACHIEVEMENTS', menuRank: 'RANKING', pageNames: ['1/3 CORE & PRECISION', '2/3 RUSH & SLOT', '3/3 ENDGAME'], rankNote: 'Local + League Board (Ready for Firebase Global Sync)',
+      playBtn: '▶ PLAY', retryBtn: '↻ RETRY (Space)', homeBtn: '🏠 HOME',
+      lblScore: 'SCORE', lblCombo: 'MAX COMBO', lblSlot: 'SLOT WINS', lblEarned: 'EARNED',
+      adRevive: '🎬 Ad: Revive (Keep Combo)', adDouble: '🎬 Ad: Shards ×2',
+      adSimRevive: 'Playing Ad → Revive +2 Shields', adSimDouble: n => `Playing Ad → +${n} 💎 Bonus`,
+      equipped: 'EQUIPPED', equip: 'EQUIP', selected: 'SELECTED', select: 'SELECT',
+      claimed: 'CLAIMED', claim: n => `CLAIM +${n}💎`,
+      stageFreeUnlock: s => `or Free at BEST ${s.toLocaleString()}`,
+      stageMult: (sm, dm) => `Score ×${sm} / Shards ×${dm}`, sameDirWarn: '⚡ NO REVERSE!!',
+      allUnlocked: 'All Stages, Upgrades & Skins Unlocked!',
+      canUnlock: name => `🎉 "${name}" is ready to unlock!`,
+      nextUnlock: (name, rem) => `${rem} 💎 left to unlock "${name}"`,
+      newRec: diff => `🔥 NEW RECORD!! +${diff} pts!`,
+      closeRec: diff => `SO CLOSE!! Only ${diff} pts from your best!`,
+      arcGold: '★RUSH!', arcExtend: '★EXTEND!', rushBreak: '💥 RUSH BREAK!!',
+      toastRush: (r, m) => `⚡ GOLD RUSH!! (${r} · ×${m})`,
+      toastExtend: (c, m) => `🔥 RUSH EXTENDED! ${c} CHAIN (+5.5s / ×${m})`,
+      toast777: '🎰 777 GOD JACKPOT!! +1,500 pts & +300💎 & RUSH!',
+      toastGem: g => `🎰 SHARD RAIN 💎💎💎 +${g} 💎!`,
+      toastBolt: p => `🎰 SCORE BLAST ⚡⚡⚡ +${p} pts & +60💎!`,
+      toastSlow: '🎰 SLOW-MO ZONE 🌀🌀🌀 5s Slow Motion!',
+      toastGiant: '🎰 GIANT ARC 🎯🎯🎯 Next 3 Targets 2× Wide!',
+      toastMission: n => `MISSION CLEAR! +${n} 💎`, toastRank: (r, n) => `${r} REACHED! +${n} 💎`,
+      toastRevive: 'REVIVED! Combo kept!', toastDouble: 'SHARDS DOUBLED!',
+      toastStageUnlock: name => `🗺️ Stage "${name}" Unlocked!`,
+      hypeMax: 'DOPAMINE MAX!!!!!', rGold: '★Gold Arc', r5Just: '5 JUST Streak', r777: 'Slot 777',
+      stages: [
+        ['ST.1 NEON ORBIT', 'Classic stage. Pure speed & precision'],
+        ['ST.2 PULSE WAVE', 'Gimmick: Rhythmic speed surges along the orbit'],
+        ['ST.3 PHANTOM RING', 'Gimmick: Target arc continuously drifts around the ring'],
+        ['ST.4 SUPERNOVA', 'Extreme: Speed waves + moving arc + no-reverse feints']
+      ],
+      missions: ['Enter GOLD RUSH once', 'Win the Auto-Slot once', 'Score 5,000+ in 1 run', 'Land 10 JUST hits', 'Chain GOLD RUSH ×2'],
+      subSkill: '⚡ SKILLS', subSkin: '🎨 SKINS', homeConfirm: 'TAP AGAIN: HOME',
+      skins: {
+        cyan: 'Default crisp neon-cyan orbit & clear glow',
+        gold: 'Radiant solar gold arc with platinum core flash',
+        emerald: 'Matrix-inspired deep emerald pulse & lime trail',
+        arctic: 'Crystalline glacial blue aura & ice glow',
+        magenta: 'Cyberpunk neon magenta & violet shockwaves',
+        crimson: 'Molten crimson orbit with solar orange bursts',
+        amethyst: 'Royal amethyst aura with silver star core',
+        toxic: 'Electric neon lime trail & high-voltage glow',
+        obsidian: 'High-contrast silver & crimson void aesthetic',
+        prism: 'Ultimate rainbow spectrum constantly shifting'
+      },
+      upgrades: {
+        justZone: ['JUST MAGNIFIER', 'Widen center JUST zone +18%/Lv (also visible)'],
+        arcWiden: ['ARC WIDENER', 'Widen entire target arc +9%/Lv for easier hits'],
+        goldRate: ['GOLDEN MAGNET', '★Gold Arc spawn rate +3%/Lv for more Rushes'],
+        shardTycoon: ['SHARD TYCOON', 'Increase all shard drops +35%/Lv'],
+        scoreBoost: ['SCORE OVERDRIVE', 'Boost all score gains +20%/Lv'],
+        rushMaster: ['RUSH MASTER', 'Rush duration +2.5s/Lv & Rush Mult +1/Lv'],
+        slotOC: ['SLOT OVERCLOCK', 'Lv1: +12% slot win / Lv2: Spin every 2 JUST!'],
+        slowExtend: ['SLOW-MO EXTEND', 'Extend 🌀Slow-Mo slot buff by +3s/Lv'],
+        comboSaver: ['COMBO SAVER', 'Keep 50% (Lv2: 75%) of combo on normal miss'],
+        coyoteGrace: ['COYOTE GRACE', 'Extra late-tap grace window +0.012rad/Lv'],
+        speedBrake: ['SPEED BRAKE', 'Lower max orbit speed cap by -6%/Lv'],
+        giantExtend: ['GIANT EXTEND', 'Add +1 extra hit/Lv to 🎯Giant Arc buff'],
+        respinLuck: ['RESPIN LUCK', '+12%/Lv chance for comeback Respin on Reach'],
+        godSurge: ['GOD SURGE', 'Boost 👑GOD MODE mult to ×25 / ×30 / ×40'],
+        startCombo: ['START MOMENTUM', 'Start every run with +3 / +6 / +10 Combo'],
+        jackpotMult: ['JACKPOT MULTIPLIER', '+40%/Lv bonus to all Slot Jackpot payouts'],
+        ascension: ['ASCENSION CORE', 'Endgame mastery: +30%/Lv ALL Score & Shards'],
+        aegisGuard: ['AEGIS GUARD', 'Block 1 Rush-breaking miss per run']
+      },
+      achs: [
+        ['First Gold Rush', 'Enter GOLD RUSH once'], ['Lucky 777', 'Hit 777 on the Auto-Slot'],
+        ['Slot Regular', 'Win 5 Auto-Slot spins'], ['High Scorer', 'Reach 15,000+ score'],
+        ['Precision Master', 'Land 60 total JUST hits'], ['Shard Tycoon', 'Earn 5,000 total shards']
+      ]
+    },
+    ko: {
+      flag: '🌐 한국어', titleCta: '시작하기 (Space / 탭)',
+      hint: 'JUST 3회 = 슬롯 회전 | 5연속 JUST = 골드 러시 | JUST 시 실드 +1 회복 (최대 3)',
+      streakLabel: '러시(5연속JUST):', slotLabel: 'JUST 슬롯', slotSpin: '회전 중...', slotReach: '🔥 대박 리치!!',
+      slotRespin: '⚡ 부활 재추첨!!',
+      rushTitle: '⚡ GOLD RUSH', rushSubLeft: '전부 JUST · 샤드 ×3', godTitle: '👑 초월 GOD MODE', godSubLeft: '점수×20 · 샤드×5 · 초고속', godSubRight: '⚠ 7초 한정 · 1미스 즉시 종료!', toastGod: '👑 초월 모드!! 7초간 점수×20 & 샤드×5 (1미스 종료)!', rushSubRight: '⚠ 1미스 즉시 종료!', chainUnit: '연속',
+      menuStage: '스테이지', menuShop: '상점', menuAch: '업적', menuRank: '랭킹', pageNames: ['1/3 기초·정밀', '2/3 러시·슬롯', '3/3 엔드게임'], rankNote: '로컬 + 리그 랭킹 보드',
+      playBtn: '▶ PLAY', retryBtn: '↻ 재도전 (Space)', homeBtn: '🏠 홈으로',
+      lblScore: '점수', lblCombo: '최대 콤보', lblSlot: '슬롯 당첨', lblEarned: '획득 샤드',
+      adRevive: '🎬 광고로 부활', adDouble: '🎬 광고로 샤드 2배',
+      adSimRevive: '광고 재생 중 → 부활 & 실드 2 회복', adSimDouble: n => `광고 재생 중 → +${n} 💎 추가 획득`,
+      equipped: '장착 중', equip: '장착', selected: '선택 중', select: '선택',
+      claimed: '수령 완료', claim: n => `받기 +${n}💎`,
+      stageFreeUnlock: s => `또는 BEST ${s.toLocaleString()}점 무료 해금`,
+      stageMult: (sm, dm) => `점수×${sm} / 샤드×${dm}`, sameDirWarn: '⚡ 역회전 없음!!',
+      allUnlocked: '모든 스테이지·강화·스킨 해금 완료!',
+      canUnlock: name => `🎉 "${name}" 지금 해금 가능!`,
+      nextUnlock: (name, rem) => `"${name}" 해금까지 ${rem} 💎 남음`,
+      newRec: diff => `🔥 신기록 달성!! +${diff}점 경신!`,
+      closeRec: diff => `아깝다!! 최고 기록까지 단 ${diff}점!`,
+      arcGold: '★러시!', arcExtend: '★연장!', rushBreak: '💥 러시 종료!!',
+      toastRush: (r, m) => `⚡ 골드 러시 돌입!! (${r} · ×${m})`,
+      toastExtend: (c, m) => `🔥 러시 연장!! ${c}연속 (+5.5s / ×${m})`,
+      toast777: '🎰 777 잭팟!! +1,500점 & +300💎 & 러시!',
+      toastGem: g => `🎰 샤드 레인 💎💎💎 +${g} 💎!`,
+      toastBolt: p => `🎰 스코어 폭발 ⚡⚡⚡ +${p}점 & +60💎!`,
+      toastSlow: '🎰 슬로우 모션 🌀🌀🌀 5초간 감속!',
+      toastGiant: '🎰 자이언트 아크 🎯🎯🎯 다음 3타 타겟 2배!',
+      toastMission: n => `미션 완료! +${n} 💎`, toastRank: (r, n) => `${r} 달성! 보너스 +${n} 💎`,
+      toastRevive: '부활 완료! 콤보 유지!', toastDouble: '샤드 2배 획득!',
+      toastStageUnlock: name => `🗺️ 스테이지 "${name}" 해금!`,
+      hypeMax: '도파민 폭발!!!!!', rGold: '★황금 아크', r5Just: '5연속 JUST', r777: '슬롯 777',
+      stages: [
+        ['ST.1 NEON ORBIT', '기본 스테이지. 순수 속도와 정확도 승부'],
+        ['ST.2 PULSE WAVE', '기믹: 위성 속도가 리듬감 있게 가감속'],
+        ['ST.3 PHANTOM RING', '기믹: 타겟 아크가 궤도를 따라 계속 이동'],
+        ['ST.4 SUPERNOVA', '최고 난이도: 가감속 + 이동 타겟 + 역회전 페인트']
+      ],
+      missions: ['골드 러시 1회 돌입', '자동 슬롯 1회 당첨', '1판에 5,000점 돌파', 'JUST 10회 성공', '골드 러시 2연속 달성'],
+      subSkill: '⚡ 스킬 강화', subSkin: '🎨 스킨', homeConfirm: '한 번 더: 홈',
+      skins: {
+        cyan: '기본 네온 시안 궤도와 선명한 발광',
+        gold: '태양 같은 황금 궤도와 백금 코어 섬광',
+        emerald: '매트릭스풍 딥 에메랄드 펄스와 잔상',
+        arctic: '투명한 빙결 블루와 크리스탈 오라',
+        magenta: '사이버펑크 네온 핑크＆바이올렛 파문',
+        crimson: '작열하는 진홍 궤도와 마그마 충격파',
+        amethyst: '고귀한 자수정 오라와 백은 스타 코어',
+        toxic: '강렬한 형광 라임＆일렉트릭 잔상',
+        obsidian: '칠흑 위 백은과 진홍의 고대비 테마',
+        prism: '7색으로 끊임없이 변하는 최상위 무지개 스킨'
+      },
+      upgrades: {
+        justZone: ['JUST MAGNIFIER', '중앙 JUST 판정폭 +18%/Lv 확대 (시각 반영)'],
+        arcWiden: ['ARC WIDENER', '타겟 아크 전체 폭 +9%/Lv 확대'],
+        goldRate: ['GOLDEN MAGNET', '★황금 아크 출현율 +3%/Lv (러시 진입 가속)'],
+        shardTycoon: ['SHARD TYCOON', '모든 샤드 획득량 +35%/Lv 증가'],
+        scoreBoost: ['SCORE OVERDRIVE', '모든 점수 획득량 +20%/Lv 증가'],
+        rushMaster: ['RUSH MASTER', '러시 시간 +2.5초/Lv ＆ 러시 배율 +1/Lv'],
+        slotOC: ['SLOT OVERCLOCK', 'Lv1:당첨률+12% / Lv2:2 JUST마다 슬롯 회전!'],
+        slowExtend: ['SLOW-MO EXTEND', '슬롯 🌀슬로우 모션 지속시간 +3초/Lv 연장'],
+        comboSaver: ['COMBO SAVER', '일반 미스 시 콤보 50%(Lv2: 75%) 유지'],
+        coyoteGrace: ['COYOTE GRACE', 'Extra late-tap grace window +0.012rad/Lv'],
+        speedBrake: ['SPEED BRAKE', 'Lower max orbit speed cap by -6%/Lv'],
+        giantExtend: ['GIANT EXTEND', 'Add +1 extra hit/Lv to 🎯Giant Arc buff'],
+        respinLuck: ['RESPIN LUCK', '+12%/Lv chance for comeback Respin on Reach'],
+        godSurge: ['GOD SURGE', 'Boost 👑GOD MODE mult to ×25 / ×30 / ×40'],
+        startCombo: ['START MOMENTUM', 'Start every run with +3 / +6 / +10 Combo'],
+        jackpotMult: ['JACKPOT MULTIPLIER', '+40%/Lv bonus to all Slot Jackpot payouts'],
+        ascension: ['ASCENSION CORE', 'Endgame mastery: +30%/Lv ALL Score & Shards'],
+        aegisGuard: ['AEGIS GUARD', '러시 중 1회 미스 종료를 1판 1회 방어']
+      },
+      achs: [
+        ['첫 골드 러시', '골드 러시 1회 돌입'], ['럭키 777', '슬롯에서 777 당첨'],
+        ['슬롯 단골', '누적 슬롯 5회 당첨'], ['하이스코어러', '1판 15,000점 이상 달성'],
+        ['정밀 컨트롤', '누적 JUST 60회 달성'], ['샤드 부자', '누적 5,000샤드 획득']
+      ]
+    },
+    zh: {
+      flag: '🌐 中文', titleCta: '点击进入主界面',
+      hint: '3次JUST=老虎机 | 5连JUST=狂热 | JUST恢复1点护盾(上限3)',
+      streakLabel: '狂热(5连JUST):', slotLabel: 'JUST老虎机', slotSpin: '旋转中...', slotReach: '🔥 超级听牌!!',
+      slotRespin: '⚡ 复活重抽!!',
+      rushTitle: '⚡ 狂热 GOLD RUSH', godTitle: '👑 超绝 GOD MODE', godSubLeft: '分数×20 · 碎片×5 · 超高速', godSubRight: '⚠ 限时7秒 · 1失误即止!', toastGod: '👑 超绝模式!! 7秒分数×20 & 碎片×5（1失误中断）!', rushSubLeft: '全命中JUST · 碎片×3', rushSubRight: '⚠ 失误1次立即结束!', chainUnit: '连庄',
+      menuStage: '关卡', menuShop: '商店', menuAch: '成就', menuRank: '排行榜', pageNames: ['1/3 基础·精准', '2/3 狂热·老虎机', '3/3 终极进阶'], rankNote: '本地 + 联赛目标排行榜',
+      playBtn: '▶ PLAY', retryBtn: '↻ 再来一局 (Space)', homeBtn: '🏠 返回主页',
+      lblScore: '分数', lblCombo: '最大连击', lblSlot: '老虎机中奖', lblEarned: '本局获得',
+      adRevive: '🎬 看广告复活', adDouble: '🎬 看广告碎片×2',
+      adSimRevive: '广告播放中 → 复活并恢复2护盾', adSimDouble: n => `广告播放中 → 额外获得 +${n} 💎`,
+      equipped: '已装备', equip: '装备', selected: '已选', select: '选择',
+      claimed: '已领取', claim: n => `领取 +${n}💎`,
+      stageFreeUnlock: s => `或最高分 ${s.toLocaleString()} 免费解锁`,
+      stageMult: (sm, dm) => `分数×${sm} / 碎片×${dm}`, sameDirWarn: '⚡ 同向连击!!',
+      allUnlocked: '全部关卡、强化与皮肤已解锁！',
+      canUnlock: name => `🎉「${name}」现可立即解锁！`,
+      nextUnlock: (name, rem) => `距离解锁「${name}」还差 ${rem} 💎`,
+      newRec: diff => `🔥 新纪录!! +${diff}分！`,
+      closeRec: diff => `好可惜!! 距离最高分仅差 ${diff}分！`,
+      arcGold: '★狂热!', arcExtend: '★连庄!', rushBreak: '💥 狂热中断!!',
+      toastRush: (r, m) => `⚡ 进入狂热!! GOLD RUSH (${r} · ×${m})`,
+      toastExtend: (c, m) => `🔥 狂热延续!! ${c}连庄 (+5.5s / ×${m})`,
+      toast777: '🎰 777大奖!! +1,500分 & +300💎 & 狂热!',
+      toastGem: g => `🎰 碎片雨 💎💎💎 +${g} 💎!`,
+      toastBolt: p => `🎰 分数爆发 ⚡⚡⚡ +${p}分 & +60💎!`,
+      toastSlow: '🎰 慢动作领域 🌀🌀🌀 5秒减速!',
+      toastGiant: '🎰 巨型目标 🎯🎯🎯 接下来3击目标2倍宽!',
+      toastMission: n => `任务完成! +${n} 💎`, toastRank: (r, n) => `达成 ${r}! 奖励 +${n} 💎`,
+      toastRevive: '复活成功！连击保留！', toastDouble: '碎片翻倍成功！',
+      toastStageUnlock: name => `🗺️ 关卡「${name}」已解锁！`,
+      hypeMax: '多巴胺爆棚!!!!!', rGold: '★黄金弧', r5Just: '5连JUST', r777: '老虎机777',
+      stages: [
+        ['ST.1 NEON ORBIT', '经典轨道。纯粹的速度与精准考验'],
+        ['ST.2 PULSE WAVE', '机关：卫星速度随波动周期加减速'],
+        ['ST.3 PHANTOM RING', '机关：目标弧段沿轨道持续移动'],
+        ['ST.4 SUPERNOVA', '极限：波动加速＋移动目标＋随机不反转假动作']
+      ],
+      missions: ['进入1次狂热模式', '老虎机中奖1次', '单局突破5,000分', '达成10次JUST', '狂热模式2连庄'],
+      subSkill: '⚡ 技能强化', subSkin: '🎨 皮肤', homeConfirm: '再按返回主页',
+      skins: {
+        cyan: '默认霓虹青色轨道与清晰光效',
+        gold: '耀眼太阳金轨道与铂金核心闪光',
+        emerald: '黑客帝国风翠绿脉冲与残影',
+        arctic: '冰晶澄澈蓝光与极寒光环',
+        magenta: '赛博朋克品红与霓虹紫波纹',
+        crimson: '炽热绯红轨道与熔岩冲击波',
+        amethyst: '高贵紫水晶光环与银白星核',
+        toxic: '炫目荧光青柠与高压电流拖尾',
+        obsidian: '漆黑底色配银红高对比度主题',
+        prism: '七彩实时流转的顶级虹光超新星'
+      },
+      upgrades: {
+        justZone: ['JUST MAGNIFIER', '中心JUST判定宽 +18%/Lv（视觉同步加宽）'],
+        arcWiden: ['ARC WIDENER', '目标弧整体宽度 +9%/Lv，降低失误率'],
+        goldRate: ['GOLDEN MAGNET', '★黄金弧出现率 +3%/Lv，更容易进狂热'],
+        shardTycoon: ['SHARD TYCOON', '所有碎片获取量 +35%/Lv'],
+        scoreBoost: ['SCORE OVERDRIVE', '所有分数获取量 +20%/Lv'],
+        rushMaster: ['RUSH MASTER', '狂热时长 +2.5秒/Lv 且 狂热倍率 +1/Lv'],
+        slotOC: ['SLOT OVERCLOCK', 'Lv1:中奖率+12% / Lv2:2次JUST即转!'],
+        slowExtend: ['SLOW-MO EXTEND', '老虎机🌀慢动作持续时间 +3秒/Lv'],
+        comboSaver: ['COMBO SAVER', '普通失误保留50%连击（Lv2保留75%）'],
+        coyoteGrace: ['COYOTE GRACE', 'Extra late-tap grace window +0.012rad/Lv'],
+        speedBrake: ['SPEED BRAKE', 'Lower max orbit speed cap by -6%/Lv'],
+        giantExtend: ['GIANT EXTEND', 'Add +1 extra hit/Lv to 🎯Giant Arc buff'],
+        respinLuck: ['RESPIN LUCK', '+12%/Lv chance for comeback Respin on Reach'],
+        godSurge: ['GOD SURGE', 'Boost 👑GOD MODE mult to ×25 / ×30 / ×40'],
+        startCombo: ['START MOMENTUM', 'Start every run with +3 / +6 / +10 Combo'],
+        jackpotMult: ['JACKPOT MULTIPLIER', '+40%/Lv bonus to all Slot Jackpot payouts'],
+        ascension: ['ASCENSION CORE', 'Endgame mastery: +30%/Lv ALL Score & Shards'],
+        aegisGuard: ['AEGIS GUARD', '每局抵挡1次狂热失误中断']
+      },
+      achs: [
+        ['初次狂热', '进入1次GOLD RUSH'], ['幸运777', '老虎机摇出777'],
+        ['老虎机常客', '累计中奖5次'], ['高分达人', '单局达到15,000分'],
+        ['精准大师', '累计达成60次JUST'], ['碎片大亨', '累计获得5,000碎片']
+      ]
+    },
+    es: {
+      flag: '🌐 ES', titleCta: 'TOCA PARA EMPEZAR',
+      hint: '3 JUST = Slot | 5 JUST seguidos = GOLD RUSH | JUST recupera +1 Escudo (Máx 3)',
+      streakLabel: 'RUSH (5 JUST):', slotLabel: 'JUST SLOT', slotSpin: 'GIRANDO...', slotReach: '🔥 ¡CASI PREMIO!!',
+      slotRespin: '⚡ ¡REGIRO GANADOR!!',
+      rushTitle: '⚡ GOLD RUSH', rushSubLeft: 'TODO JUST · GEMAS ×3', godTitle: '👑 MODO DIOS SUPREMO', godSubLeft: 'PUNTOS ×20 · GEMAS ×5 · VELOZ', godSubRight: '⚠ 7s · ¡1 FALLO = FIN!', toastGod: '👑 ¡MODO DIOS!! 7s PUNTOS ×20 Y GEMAS ×5 (1 FALLO = FIN)!', rushSubRight: '⚠ ¡1 FALLO = FIN RUSH!', chainUnit: ' CADENA',
+      menuStage: 'FASES', menuShop: 'TIENDA', menuAch: 'LOGROS', menuRank: 'RANKING', pageNames: ['1/3 BASE', '2/3 RUSH & SLOT', '3/3 EXTREME'], rankNote: 'Ranking local + liga objetivo',
+      playBtn: '▶ PLAY', retryBtn: '↻ REINTENTAR (Space)', homeBtn: '🏠 INICIO',
+      lblScore: 'PUNTOS', lblCombo: 'COMBO MÁX', lblSlot: 'PREMIOS SLOT', lblEarned: 'GANADO',
+      adRevive: '🎬 Anuncio: Revivir', adDouble: '🎬 Anuncio: Gemas ×2',
+      adSimRevive: 'Anuncio → Revivir +2 Escudos', adSimDouble: n => `Anuncio → +${n} 💎 Extra`,
+      equipped: 'ACTIVO', equip: 'USAR', selected: 'ACTIVA', select: 'ELEGIR',
+      claimed: 'COBRADO', claim: n => `COBRAR +${n}💎`,
+      stageFreeUnlock: s => `o gratis con RÉCORD ${s.toLocaleString()}`,
+      stageMult: (sm, dm) => `Puntos ×${sm} / Gemas ×${dm}`, sameDirWarn: '⚡ ¡MISMA DIRECCIÓN!',
+      allUnlocked: '¡Todo desbloqueado!',
+      canUnlock: name => `🎉 ¡"${name}" listo para desbloquear!`,
+      nextUnlock: (name, rem) => `Faltan ${rem} 💎 para "${name}"`,
+      newRec: diff => `🔥 ¡NUEVO RÉCORD!! +${diff} pts!`,
+      closeRec: diff => `¡CASI!! Solo a ${diff} pts de tu récord!`,
+      arcGold: '★RUSH!', arcExtend: '★+TIEMPO!', rushBreak: '💥 ¡FIN DEL RUSH!',
+      toastRush: (r, m) => `⚡ ¡GOLD RUSH!! (${r} · ×${m})`,
+      toastExtend: (c, m) => `🔥 ¡RUSH EXTENDIDO! ${c} CADENA (+5.5s / ×${m})`,
+      toast777: '🎰 ¡777 JACKPOT!! +1,500 pts y +300💎 y RUSH!',
+      toastGem: g => `🎰 LLUVIA GEMAS 💎💎💎 +${g} 💎!`,
+      toastBolt: p => `🎰 EXPLOSIÓN ⚡⚡⚡ +${p} pts y +60💎!`,
+      toastSlow: '🎰 CÁMARA LENTA 🌀🌀🌀 ¡5 segundos!',
+      toastGiant: '🎰 ARCO GIGANTE 🎯🎯🎯 ¡3 objetivos ×2!',
+      toastMission: n => `¡MISIÓN COMPLETA! +${n} 💎`, toastRank: (r, n) => `¡${r} ALCANZADO! +${n} 💎`,
+      toastRevive: '¡REVIVIDO! ¡Combo mantenido!', toastDouble: '¡GEMAS DUPLICADAS!',
+      toastStageUnlock: name => `🗺️ ¡Fase "${name}" desbloqueada!`,
+      hypeMax: '¡DOPAMINA MÁXIMA!!!!!', rGold: '★Arco Oro', r5Just: '5 JUST', r777: 'Slot 777',
+      stages: [
+        ['ST.1 NEON ORBIT', 'Fase clásica. Velocidad y precisión pura'],
+        ['ST.2 PULSE WAVE', 'Mecánica: Ondas de aceleración rítmicas'],
+        ['ST.3 PHANTOM RING', 'Mecánica: El arco objetivo se mueve sin parar'],
+        ['ST.4 SUPERNOVA', 'Extremo: Ondas + arco móvil + amagos sin giro']
+      ],
+      missions: ['Entra en GOLD RUSH', 'Gana 1 vez en Slot', 'Supera 5,000 pts', 'Haz 10 impactos JUST', 'Encadena GOLD RUSH ×2'],
+      subSkill: '⚡ HABILIDADES', subSkin: '🎨 SKINS', homeConfirm: 'OTRA VEZ: INICIO',
+      skins: {
+        cyan: 'Órbita neón cian estándar y brillo nítido',
+        gold: 'Órbita dorada solar con núcleo platino',
+        emerald: 'Pulso esmeralda estilo matrix con estela lima',
+        arctic: 'Azul glacial cristalino y aura helada',
+        magenta: 'Ondas cyberpunk magenta y violeta neón',
+        crimson: 'Órbita carmesí ardiente con destellos magma',
+        amethyst: 'Aura amatista real con núcleo estelar',
+        toxic: 'Lima eléctrico fluorescente de alto voltaje',
+        obsidian: 'Contraste extremo plata y carmesí sobre vacío',
+        prism: 'Supernova arcoíris que cambia de color sin parar'
+      },
+      upgrades: {
+        justZone: ['JUST MAGNIFIER', 'Amplía zona JUST central +18%/Lv'],
+        arcWiden: ['ARC WIDENER', 'Amplía todo el arco objetivo +9%/Lv'],
+        goldRate: ['GOLDEN MAGNET', 'Aparición ★Arco Oro +3%/Lv'],
+        shardTycoon: ['SHARD TYCOON', 'Aumenta gemas ganadas +35%/Lv'],
+        scoreBoost: ['SCORE OVERDRIVE', 'Aumenta todos los puntos +20%/Lv'],
+        rushMaster: ['RUSH MASTER', 'Rush +2.5s/Lv y Multiplicador +1/Lv'],
+        slotOC: ['SLOT OVERCLOCK', 'Lv1:+12% suerte / Lv2:¡Gira cada 2 JUST!'],
+        slowExtend: ['SLOW-MO EXTEND', 'Extiende 🌀Cámara Lenta +3s/Lv'],
+        comboSaver: ['COMBO SAVER', 'Conserva 50% (Lv2: 75%) del combo al fallar'],
+        coyoteGrace: ['COYOTE GRACE', 'Extra late-tap grace window +0.012rad/Lv'],
+        speedBrake: ['SPEED BRAKE', 'Lower max orbit speed cap by -6%/Lv'],
+        giantExtend: ['GIANT EXTEND', 'Add +1 extra hit/Lv to 🎯Giant Arc buff'],
+        respinLuck: ['RESPIN LUCK', '+12%/Lv chance for comeback Respin on Reach'],
+        godSurge: ['GOD SURGE', 'Boost 👑GOD MODE mult to ×25 / ×30 / ×40'],
+        startCombo: ['START MOMENTUM', 'Start every run with +3 / +6 / +10 Combo'],
+        jackpotMult: ['JACKPOT MULTIPLIER', '+40%/Lv bonus to all Slot Jackpot payouts'],
+        ascension: ['ASCENSION CORE', 'Endgame mastery: +30%/Lv ALL Score & Shards'],
+        aegisGuard: ['AEGIS GUARD', 'Bloquea 1 fallo mortal en Rush por partida']
+      },
+      achs: [
+        ['Primer Gold Rush', 'Entra en GOLD RUSH 1 vez'], ['777 de la Suerte', 'Saca 777 en el Slot'],
+        ['Fan del Slot', 'Gana 5 veces en el Slot'], ['Gran Puntuación', 'Alcanza 15,000+ pts'],
+        ['Precisión Pura', 'Acumula 60 JUST'], ['Magnate de Gemas', 'Gana 5,000 gemas en total']
+      ]
+    }
+  };
+
+  function detectLang() {
+    const nav = (navigator.language || 'ja').toLowerCase();
+    if (nav.startsWith('ja')) return 'ja';
+    if (nav.startsWith('ko')) return 'ko';
+    if (nav.startsWith('zh')) return 'zh';
+    if (nav.startsWith('es')) return 'es';
+    return 'en';
+  }
+
+  const SKINS = {
+    cyan:     { name: 'CYBER CYAN',     cost: 0,      primary: '#38BDF8', od: '#10B981', fever: '#F59E0B', core: '#FBBF24' },
+    gold:     { name: 'SOLAR GOLD',     cost: 8000,   primary: '#F59E0B', od: '#FB923C', fever: '#FDE047', core: '#FFFFFF' },
+    emerald:  { name: 'EMERALD MATRIX', cost: 16000,  primary: '#10B981', od: '#34D399', fever: '#A3E635', core: '#FFFFFF' },
+    arctic:   { name: 'ARCTIC ICE',     cost: 22000,  primary: '#7DD3FC', od: '#38BDF8', fever: '#E0F2FE', core: '#FFFFFF' },
+    magenta:  { name: 'NEON MAGENTA',   cost: 28000,  primary: '#EC4899', od: '#A855F7', fever: '#38BDF8', core: '#FDE047' },
+    crimson:  { name: 'CRIMSON PULSE',  cost: 45000,  primary: '#EF4444', od: '#F97316', fever: '#FACC15', core: '#FFFFFF' },
+    amethyst: { name: 'ROYAL AMETHYST', cost: 58000,  primary: '#A855F7', od: '#C084FC', fever: '#F472B6', core: '#FFFFFF' },
+    toxic:    { name: 'TOXIC LIME',     cost: 70000,  primary: '#84CC16', od: '#22C55E', fever: '#FACC15', core: '#FFFFFF' },
+    obsidian: { name: 'OBSIDIAN VOID',  cost: 95000,  primary: '#E2E8F0', od: '#F43F5E', fever: '#FACC15', core: '#EF4444' },
+    prism:    { name: 'PRISM NOVA',     cost: 120000, primary: '#22D3EE', od: '#E879F9', fever: '#4ADE80', core: '#FFFFFF', rainbow: true }
+  };
+
+  const UPGRADES = [
+    // Page 1: Core & Precision
+    { id: 'justZone',    page: 0, maxLv: 5, costs: [4000, 10000, 22000, 45000, 90000] },
+    { id: 'arcWiden',    page: 0, maxLv: 5, costs: [4500, 11000, 24000, 48000, 95000] },
+    { id: 'shardTycoon', page: 0, maxLv: 5, costs: [5000, 13000, 28000, 55000, 110000] },
+    { id: 'scoreBoost',  page: 0, maxLv: 5, costs: [5500, 14000, 30000, 60000, 120000] },
+    { id: 'coyoteGrace', page: 0, maxLv: 3, costs: [7000, 19000, 42000] },
+    { id: 'speedBrake',  page: 0, maxLv: 3, costs: [8000, 22000, 50000] },
+    // Page 2: Kakuhen & Slot Mastery
+    { id: 'goldRate',    page: 1, maxLv: 5, costs: [6500, 16000, 34000, 68000, 130000] },
+    { id: 'rushMaster',  page: 1, maxLv: 5, costs: [7500, 18000, 38000, 75000, 150000] },
+    { id: 'slotOC',      page: 1, maxLv: 2, costs: [12000, 36000] },
+    { id: 'slowExtend',  page: 1, maxLv: 3, costs: [9000, 24000, 52000] },
+    { id: 'giantExtend', page: 1, maxLv: 3, costs: [9500, 25000, 55000] },
+    { id: 'respinLuck',  page: 1, maxLv: 3, costs: [11000, 28000, 62000] },
+    // Page 3: Endgame & Transcendence
+    { id: 'comboSaver',  page: 2, maxLv: 3, costs: [14000, 35000, 75000] },
+    { id: 'aegisGuard',  page: 2, maxLv: 2, costs: [30000, 85000] },
+    { id: 'godSurge',    page: 2, maxLv: 3, costs: [25000, 65000, 140000] },
+    { id: 'startCombo',  page: 2, maxLv: 3, costs: [18000, 48000, 100000] },
+    { id: 'jackpotMult', page: 2, maxLv: 3, costs: [22000, 58000, 125000] },
+    { id: 'ascension',   page: 2, maxLv: 5, costs: [100000, 220000, 450000, 900000, 1800000] }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'first_rush',  idx: 0, reward: 120, check: s => s.stats.totalRushes >= 1 },
+    { id: 'slot_777',    idx: 1, reward: 250, check: s => s.stats.slot777 >= 1 },
+    { id: 'slot_5',      idx: 2, reward: 200, check: s => s.stats.slotWins >= 5 },
+    { id: 'score_3000',  idx: 3, reward: 350, check: s => s.best >= 15000 },
+    { id: 'perfect_25',  idx: 4, reward: 280, check: s => s.stats.totalPerfects >= 60 },
+    { id: 'shards_1000', idx: 5, reward: 500, check: s => s.stats.totalShardsEarned >= 5000 }
+  ];
+
+  const MISSIONS = [
+    { idx: 0, type: 'rush',    target: 1,    reward: 90 },
+    { idx: 1, type: 'slot',    target: 1,    reward: 100 },
+    { idx: 2, type: 'score',   target: 5000, reward: 150 },
+    { idx: 3, type: 'perfect', target: 10,   reward: 160 },
+    { idx: 4, type: 'rush',    target: 2,    reward: 220 }
+  ];
+
+  const RANKS = [
+    { min: 0, label: 'RANK D', bonus: 0 }, { min: 1500, label: 'RANK C', bonus: 40 },
+    { min: 4000, label: 'RANK B', bonus: 80 }, { min: 9000, label: 'RANK A', bonus: 150 },
+    { min: 18000, label: 'RANK S', bonus: 280 }, { min: 35000, label: 'RANK SS', bonus: 500 },
+    { min: 65000, label: 'RANK SSS', bonus: 900 }
+  ];
+
+  // =========================================================================
+  // SOFT, PUNCHY AUDIO ENGINE
+  // =========================================================================
+  const AudioEngine = (() => {
+    let ctx = null, master = null, comp = null, lp = null;
+    let muted = false;
+    const BASE_GAIN = 0.36;
+    let rushLoopId = null, beatStep = 0;
+
+    function init() {
+      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-20, ctx.currentTime); comp.knee.setValueAtTime(22, ctx.currentTime); comp.ratio.setValueAtTime(8, ctx.currentTime);
+      lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3400, ctx.currentTime);
+      master = ctx.createGain(); master.gain.setValueAtTime(muted ? 0.0 : BASE_GAIN, ctx.currentTime);
+      lp.connect(comp); comp.connect(master); master.connect(ctx.destination);
+    }
+    function subKick(vol = 0.18, f0 = 105, f1 = 42, dur = 0.12) {
+      if (muted) return; init(); if (!ctx) return;
+      const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(lp); osc.start(t); osc.stop(t + dur + 0.01);
+    }
+    function tone(freq, dur, vol, type = 'triangle', delay = 0, detune = 0) {
+      if (muted) return; init(); if (!ctx) return;
+      const t = ctx.currentTime + delay, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, t); if (detune) osc.detune.setValueAtTime(detune, t);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + 0.014); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(lp); osc.start(t); osc.stop(t + dur + 0.02);
+    }
+    const PENTA = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+    function playHit(isJust, combo, inRush) {
+      const base = PENTA[Math.min(combo - 1, PENTA.length - 1)] || 261.63;
+      const freq = base * (inRush ? 1.5 : 1.25), vScale = inRush ? 0.72 : 1.0;
+      subKick((isJust ? 0.20 : 0.11) * vScale, 105, 44, 0.11);
+      tone(freq, 0.17, 0.11 * vScale, 'triangle');
+      if (isJust) { tone(freq * 1.5, 0.22, 0.075 * vScale, 'sine', 0.014, 5); tone(freq * 2.0, 0.24, 0.045 * vScale, 'sine', 0.024, -5); }
+    }
+    function playKakuhenStart(isExtend) {
+      if (muted) return; init(); if (!ctx) return;
+      subKick(0.26, 130, 36, 0.28);
+      const chord = isExtend ? [293.66, 369.99, 440.00, 587.33] : [261.63, 329.63, 392.00, 523.25];
+      chord.forEach((f, i) => { tone(f, 0.65, 0.055, 'triangle', i * 0.045, -6); tone(f, 0.65, 0.045, 'sine', i * 0.045, +6); });
+    }
+    function startRushGroove() {
+      if (rushLoopId) return; beatStep = 0;
+      const bass = [130.81, 130.81, 155.56, 174.61, 196.00, 174.61, 155.56, 146.83];
+      rushLoopId = setInterval(() => {
+        if (muted) return;
+        const step = beatStep % 8;
+        if (step % 2 === 0) subKick(0.085, 88, 38, 0.11);
+        tone(bass[step], 0.16, 0.042, 'sine');
+        beatStep++;
+      }, 240);
+    }
+    function stopRushGroove() { if (rushLoopId) { clearInterval(rushLoopId); rushLoopId = null; } }
+    function playSlotTick() { tone(520 + Math.random() * 110, 0.035, 0.03, 'sine'); }
+    function playSlotStop(idx) { tone(380 + idx * 100, 0.08, 0.075, 'triangle'); }
+    function playSlotWin(big) {
+      subKick(0.22, 120, 38, 0.20);
+      const notes = big ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+      notes.forEach((f, i) => tone(f, 0.26, 0.085, 'triangle', i * 0.06));
+    }
+    function playPenalty() {
+      subKick(0.20, 90, 32, 0.18);
+      tone(190, 0.14, 0.09, 'triangle'); tone(135, 0.20, 0.09, 'triangle', 0.07);
+    }
+    let godLoopId = null, godStep = 0;
+    function playGodStart() {
+      if (muted) return; init(); if (!ctx) return;
+      subKick(0.30, 145, 34, 0.34);
+      [261.63, 329.63, 392.00, 523.25, 659.25, 783.99].forEach((f, i) => {
+        tone(f, 0.72, 0.052, 'triangle', i * 0.04, -7);
+        tone(f * 1.5, 0.55, 0.032, 'sine', i * 0.04 + 0.02, +7);
+      });
+    }
+    function startGodGroove() {
+      stopRushGroove();
+      if (godLoopId) return; godStep = 0;
+      const arp = [261.63, 329.63, 392.00, 523.25, 659.25, 523.25, 392.00, 329.63];
+      godLoopId = setInterval(() => {
+        if (muted) return;
+        const step = godStep % 8;
+        if (step % 2 === 0) subKick(0.095, 96, 38, 0.12);
+        tone(arp[step], 0.17, 0.045, 'triangle', 0, 5);
+        if (step % 4 === 0) tone(arp[step] * 0.5, 0.25, 0.045, 'sine');
+        godStep++;
+      }, 190);
+    }
+    function stopGodGroove() { if (godLoopId) { clearInterval(godLoopId); godLoopId = null; } }
+
+    return {
+      setMuted(m) {
+        muted = !!m;
+        if (master && ctx) master.gain.setValueAtTime(muted ? 0.0 : BASE_GAIN, ctx.currentTime);
+        if (muted) { stopRushGroove(); stopGodGroove(); }
+        return muted ? '🔇 MUTE' : '🔊 ON';
+      },
+      playHit, playKakuhenStart, startRushGroove, stopRushGroove, playGodStart, startGodGroove, stopGodGroove,
+      playSlotTick, playSlotStop, playSlotWin, playPenalty
+    };
+  })();
+
+  // =========================================================================
+  // STATE & PERSISTENCE
+  // =========================================================================
+  const stageEl = document.getElementById('stage');
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 1280, H = 720, CX = 640, CY = 360, R = 212, CORE_R = 90;
+  function resizeCanvas() {
+    const rect = stageEl.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, rect.width);
+    H = Math.max(320, rect.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CX = W / 2;
+    CY = H > W ? H * 0.53 : H * 0.50;
+    R = Math.min(W, H) * (H > W ? 0.34 : 0.30);
+    CORE_R = R * 0.43;
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  const DEFAULT_SAVE = {
+    lang: detectLang(), playerName: 'PLAYER', topRuns: [], muted: false, simpleMode: false, stageId: 'st1', unlockedStages: ['st1'],
+    best: 0, shards: 0, skin: 'cyan', unlockedSkins: ['cyan'],
+    upgrades: { justZone: 0, arcWiden: 0, shardTycoon: 0, scoreBoost: 0, coyoteGrace: 0, speedBrake: 0, goldRate: 0, rushMaster: 0, slotOC: 0, slowExtend: 0, giantExtend: 0, respinLuck: 0, comboSaver: 0, aegisGuard: 0, godSurge: 0, startCombo: 0, jackpotMult: 0, ascension: 0 },
+    claimedAch: [], stats: { totalRushes: 0, slotWins: 0, slot777: 0, totalPerfects: 0, totalShardsEarned: 0 },
+    missionIdx: 0
+  };
+  let save = Object.assign({}, DEFAULT_SAVE, JSON.parse(localStorage.getItem(GAME_CONFIG.saveKey) || '{}'));
+  if (!I18N[save.lang]) save.lang = detectLang();
+  if (!save.unlockedStages) save.unlockedStages = ['st1'];
+  if (!STAGES.find(x => x.id === save.stageId)) save.stageId = 'st1';
+  save.upgrades = Object.assign({}, DEFAULT_SAVE.upgrades, save.upgrades || {});
+  save.stats = Object.assign({}, DEFAULT_SAVE.stats, save.stats || {});
+  if (!save.unlockedSkins) save.unlockedSkins = ['cyan'];
+  if (!save.claimedAch) save.claimedAch = [];
+  function persist() { localStorage.setItem(GAME_CONFIG.saveKey, JSON.stringify(save)); }
+  function T() { return I18N[save.lang] || I18N.ja; }
+  function getStage() { return STAGES.find(s => s.id === save.stageId) || STAGES[0]; }
+
+  let appScreen = 'title', activeModal = null, shopSubTab = 'skill', skillPage = 0, aegisBlocksLeft = 0, slotQueueTimer = null, homeConfirmUntil = 0;
+  let running = false, revivedThisRun = false, doubledThisRun = false, aegisUsed = false, endTimestamp = 0;
+  let angle = -Math.PI / 2, dir = 1, speed = GAME_CONFIG.initSpeed, targetAngle = 0.9, targetArc = GAME_CONFIG.initArc, isGoldenArc = false;
+  let arcDriftDir = 1, wavePhase = 0;
+  let shields = 3, score = 0, displayScore = 0, combo = 0, maxCombo = 0, hits = 0, perfects = 0, perfectStreak = 0;
+  let runShards = 0, currentRankIdx = 0, runSlotWins = 0, missionStartVal = 0;
+  let rushTimer = 0, rushMaxDur = 10.0, rushChain = 0, totalRushCount = 0;
+  // Exciting Slot Buffs!
+  let slowMoTimer = 0, giantArcHits = 0, godTimer = 0, godMaxDur = 8.5;
+  let bgFxType = null, bgFxTimer = 0, warpStars = [];
+  let lastTs = 0, hitstop = 0, shake = 0, zoomPunch = 0, flashAlpha = 0, flashColor = '#FFFFFF', hueShift = 0;
+  let particles = [], shardsFly = [], arcShards = [], floatTexts = [], pulseRings = [], trail = [], lightBeams = [];
+  let toastTimer = null;
+
+  // Rich 5-Symbol Slot
+  const SYMBOLS = ['💎', '⚡', '🌀', '🎯', '7', '👑'];
+  let slotJustCharge = 0, slotQueue = 0, slotSpinning = false, slotSpinTime = 0;
+  let slotTargetSyms = ['💎','💎','💎'], slotDisplaySyms = ['💎','👑','7'], slotStopped = [false,false,false], slotTickAcc = 0, isReach = false, slotResultTimer = 0, slotWinType = '';
+
+  // DOM refs
+  const screenTitle = document.getElementById('screenTitle');
+  const screenHome = document.getElementById('screenHome');
+  const homeModal = document.getElementById('homeModal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalShards = document.getElementById('modalShards');
+  const modalGrid = document.getElementById('modalGrid');
+  const shopSubtabs = document.getElementById('shopSubtabs');
+  const subtabSkill = document.getElementById('subtabSkill');
+  const subtabSkin = document.getElementById('subtabSkin');
+  const popupGameOver = document.getElementById('popupGameOver');
+  const playHud = document.getElementById('playHud');
+  const playControls = document.getElementById('playControls');
+  const playHint = document.getElementById('playHint');
+
+  const btnLangTitle = document.getElementById('btnLangTitle');
+  const btnLangHome = document.getElementById('btnLangHome');
+  const btnVolTitle = document.getElementById('btnVolTitle');
+  const btnVolHome = document.getElementById('btnVolHome');
+  const btnVolPlay = document.getElementById('btnVolPlay');
+  const btnFxTitle = document.getElementById('btnFxTitle');
+  const btnFxHome = document.getElementById('btnFxHome');
+  const btnFxPlay = document.getElementById('btnFxPlay');
+  const btnEnterHome = document.getElementById('btnEnterHome');
+  const btnPlayFromHome = document.getElementById('btnPlayFromHome');
+  const btnOpenStages = document.getElementById('btnOpenStages');
+  const btnOpenShop = document.getElementById('btnOpenShop');
+  const btnOpenAch = document.getElementById('btnOpenAch');
+  const btnOpenRank = document.getElementById('btnOpenRank');
+  const skillPager = document.getElementById('skillPager');
+  const btnPrevPage = document.getElementById('btnPrevPage');
+  const btnNextPage = document.getElementById('btnNextPage');
+  const pagerTitle = document.getElementById('pagerTitle');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+  const btnRetry = document.getElementById('btnRetry');
+  const btnGoHome = document.getElementById('btnGoHome');
+  const btnBackHome = document.getElementById('btnBackHome');
+
+  const homeBestChip = document.getElementById('homeBestChip');
+  const homeShards = document.getElementById('homeShards');
+  const homeStageIndicator = document.getElementById('homeStageIndicator');
+  const homeAchBadge = document.getElementById('homeAchBadge');
+  const hudScore = document.getElementById('hudScore');
+  const hudRank = document.getElementById('hudRank');
+  const hudStagePill = document.getElementById('hudStagePill');
+  const hudBest = document.getElementById('hudBest');
+  const hudShards = document.getElementById('hudShards');
+  const hudShields = document.getElementById('hudShields');
+  const buffPill = document.getElementById('buffPill');
+  const missionBox = document.getElementById('missionBox');
+  const missionText = document.getElementById('missionText');
+  const missionReward = document.getElementById('missionReward');
+  const missionFill = document.getElementById('missionFill');
+  const rushHud = document.getElementById('rushHud');
+  const rushTitle = document.getElementById('rushTitle');
+  const rushBadge = document.getElementById('rushBadge');
+  const rushTimerText = document.getElementById('rushTimerText');
+  const rushGaugeFill = document.getElementById('rushGaugeFill');
+  const rushSubLeft = document.getElementById('rushSubLeft');
+  const rushSubRight = document.getElementById('rushSubRight');
+  const pStreakWrap = document.getElementById('pStreakWrap');
+  const pStreakLabel = document.getElementById('pStreakLabel');
+  const pips = [0,1,2,3,4].map(i => document.getElementById('pip' + i));
+  const slotDock = document.getElementById('slotDock');
+  const slotBox = document.getElementById('slotBox');
+  const slotLabel = document.getElementById('slotLabel');
+  const slotStatus = document.getElementById('slotStatus');
+  const reelEls = [0,1,2].map(i => document.getElementById('reel' + i));
+  const scSegs = [0,1,2].map(i => document.getElementById('sc' + i));
+  const hypeBanner = document.getElementById('hypeBanner');
+  const teaseLine = document.getElementById('teaseLine');
+  const btnAdRevive = document.getElementById('btnAdRevive');
+  const btnAdDouble = document.getElementById('btnAdDouble');
+  const adSimModal = document.getElementById('adSimModal');
+  const adSimTitle = document.getElementById('adSimTitle');
+  const adSimCount = document.getElementById('adSimCount');
+
+  function setScreen(next) {
+    appScreen = next;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (slotQueueTimer) { clearTimeout(slotQueueTimer); slotQueueTimer = null; }
+    homeConfirmUntil = 0; btnBackHome.textContent = '🏠 HOME';
+    closeModal();
+    screenTitle.classList.toggle('active', next === 'title');
+    screenHome.classList.toggle('active', next === 'home');
+    popupGameOver.classList.toggle('active', next === 'gameover');
+    const inPlayOrOver = (next === 'play' || next === 'gameover');
+    playHud.classList.toggle('active', inPlayOrOver);
+    playControls.classList.toggle('active', next === 'play');
+    slotDock.classList.toggle('active', inPlayOrOver);
+    playHint.classList.toggle('active', next === 'play');
+    if (next === 'home') {
+      running = false; stageEl.classList.remove('kakuhen', 'godmode'); AudioEngine.stopRushGroove(); AudioEngine.stopGodGroove();
+      syncHomeUI();
+    }
+  }
+
+  function openModal(type) {
+    activeModal = type;
+    const t = T();
+    modalShards.textContent = save.shards.toLocaleString();
+    subtabSkill.textContent = t.subSkill;
+    subtabSkin.textContent = t.subSkin;
+    shopSubtabs.classList.toggle('show', type === 'shop');
+    skillPager.classList.toggle('show', type === 'shop' && shopSubTab === 'skill');
+    modalGrid.style.display = type === 'rank' ? 'block' : 'grid';
+    if (type === 'stages') { modalTitle.textContent = '🗺️ ' + t.menuStage; renderStagesInto(modalGrid); }
+    if (type === 'shop')   { modalTitle.textContent = '🛒 ' + t.menuShop;  renderShopInto(modalGrid); }
+    if (type === 'ach')    { modalTitle.textContent = '🏆 ' + t.menuAch;   renderAchInto(modalGrid); }
+    if (type === 'rank')   { modalTitle.textContent = '👑 ' + (t.menuRank || 'RANKING'); renderRankInto(modalGrid); }
+    homeModal.classList.add('open');
+  }
+  function closeModal() { activeModal = null; homeModal.classList.remove('open'); }
+
+  function syncHomeUI() {
+    const t = T(), st = getStage();
+    homeBestChip.textContent = `BEST ${save.best.toLocaleString()}`;
+    homeShards.textContent = save.shards.toLocaleString();
+    modalShards.textContent = save.shards.toLocaleString();
+    hudShards.textContent = save.shards.toLocaleString();
+    homeStageIndicator.textContent = `${t.stages[st.idx][0]}  (Score ×${st.scoreMult} / 💎 ×${st.shardMult})`;
+    homeStageIndicator.style.borderColor = st.accent;
+    homeStageIndicator.style.color = st.accent;
+    const c = countClaimableAch();
+    homeAchBadge.textContent = String(c);
+    homeAchBadge.classList.toggle('show', c > 0);
+    updateNextRewardBar();
+  }
+
+  function applyStageTheme() {
+    const st = getStage();
+    stageEl.classList.remove('bg-st1', 'bg-st2', 'bg-st3', 'bg-st4');
+    stageEl.classList.add(st.bgClass);
+    hudStagePill.textContent = `${st.badge} ×${st.scoreMult}`;
+    hudStagePill.style.borderColor = st.accent; hudStagePill.style.color = st.accent;
+  }
+
+  function checkAutoStageUnlocks() {
+    STAGES.forEach(st => {
+      if (!save.unlockedStages.includes(st.id) && st.scoreReq > 0 && save.best >= st.scoreReq) {
+        save.unlockedStages.push(st.id); persist();
+        showToast(T().toastStageUnlock(T().stages[st.idx][0]), 'linear-gradient(90deg, #10B981, #059669)');
+      }
+    });
+  }
+
+  function syncVolButtons() {
+    const txt = AudioEngine.setMuted(save.muted);
+    btnVolTitle.textContent = txt; btnVolHome.textContent = txt; btnVolPlay.textContent = txt;
+  }
+  function syncFxButtons() {
+    const txt = save.simpleMode ? '🧘 SIMPLE' : '✨ FX: ON';
+    btnFxTitle.textContent = txt; btnFxHome.textContent = txt; btnFxPlay.textContent = txt;
+  }
+
+  function applyLanguage() {
+    const t = T();
+    document.documentElement.lang = save.lang;
+    btnLangTitle.textContent = t.flag; btnLangHome.textContent = t.flag;
+    btnEnterHome.textContent = t.titleCta;
+    playHint.textContent = t.hint;
+    pStreakLabel.textContent = t.streakLabel;
+    slotLabel.textContent = t.slotLabel;
+    rushTitle.textContent = t.rushTitle;
+    rushSubLeft.textContent = t.rushSubLeft;
+    rushSubRight.textContent = t.rushSubRight;
+    document.getElementById('menuStageLabel').textContent = t.menuStage;
+    document.getElementById('menuShopLabel').textContent = t.menuShop;
+    document.getElementById('menuAchLabel').textContent = t.menuAch;
+    document.getElementById('menuRankLabel').textContent = t.menuRank || 'RANKING';
+    btnPlayFromHome.textContent = t.playBtn;
+    document.getElementById('lblScore').textContent = t.lblScore;
+    document.getElementById('lblCombo').textContent = t.lblCombo;
+    document.getElementById('lblSlot').textContent = t.lblSlot;
+    document.getElementById('lblEarned').textContent = t.lblEarned;
+    btnAdRevive.textContent = t.adRevive; btnAdDouble.textContent = t.adDouble;
+    btnRetry.textContent = t.retryBtn; btnGoHome.textContent = t.homeBtn;
+    applyStageTheme(); syncHomeUI(); renderSlotCharge(); updateMissionUI();
+    if (activeModal) openModal(activeModal);
+  }
+
+  function showToast(msg, bg) {
+    hypeBanner.textContent = msg; hypeBanner.style.background = bg || 'linear-gradient(90deg, #F59E0B, #DC2626)';
+    hypeBanner.classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => hypeBanner.classList.remove('show'), 2100);
+  }
+
+  function addShards(amount) {
+    save.shards += amount; save.stats.totalShardsEarned += amount; runShards += amount;
+    persist(); syncHomeUI();
+  }
+
+  function normAngle(a) { a = a % (Math.PI * 2); return a < 0 ? a + Math.PI * 2 : a; }
+  function angleDiff(a, b) { let d = Math.abs(normAngle(a) - normAngle(b)); return d > Math.PI ? Math.PI * 2 - d : d; }
+
+  function spawnTarget() {
+    const offset = (1.45 + Math.random() * 2.15) * dir;
+    targetAngle = normAngle(angle + offset);
+    arcDriftDir = Math.random() < 0.5 ? 1 : -1;
+    const goldBonus = (save.upgrades.goldRate || 0) * 0.03;
+    isGoldenArc = hits >= 5 && Math.random() < ((rushTimer > 0 ? GAME_CONFIG.goldenArcChanceRush : GAME_CONFIG.goldenArcChanceNormal) + goldBonus);
+  }
+
+  function renderPips() { pips.forEach((el, i) => el.classList.toggle('on', i < perfectStreak || rushTimer > 0)); }
+
+  function getJustsPerSlot() { return (save.upgrades.slotOC || 0) >= 2 ? 2 : GAME_CONFIG.justsPerSlot; }
+  function renderSlotCharge() {
+    const req = getJustsPerSlot();
+    scSegs.forEach((el, i) => {
+      el.style.display = i < req ? 'block' : 'none';
+      el.classList.toggle('on', slotSpinning || i < slotJustCharge);
+    });
+    if (!slotSpinning) slotStatus.textContent = `${slotJustCharge}/${req} JUST`;
+  }
+
+  function renderShields() {
+    hudShields.innerHTML = '';
+    for (let i = 0; i < GAME_CONFIG.maxShields; i++) {
+      const d = document.createElement('div'); d.className = 'shield-dot' + (i >= shields ? ' lost' : ''); hudShields.appendChild(d);
+    }
+  }
+
+  function updateBuffPill() {
+    if (slowMoTimer > 0) {
+      buffPill.textContent = `🌀 SLOW-MO ${slowMoTimer.toFixed(1)}s`;
+      buffPill.classList.add('active');
+    } else if (giantArcHits > 0) {
+      buffPill.textContent = `🎯 GIANT ARC ×${giantArcHits}`;
+      buffPill.classList.add('active');
+    } else {
+      buffPill.classList.remove('active');
+    }
+  }
+
+  function countClaimableAch() { return ACHIEVEMENTS.filter(a => !save.claimedAch.includes(a.id) && a.check(save)).length; }
+
+  // =========================================================================
+  // EXCITING 3-JUST AUTO SLOT (5 Symbols + Respin Fakeout + Gameplay Buffs!)
+  // =========================================================================
+  function chargeSlotOnJust() {
+    slotJustCharge++;
+    if (slotJustCharge >= getJustsPerSlot()) {
+      slotJustCharge = 0;
+      if (slotSpinning) slotQueue++; else startAutoSlot();
+    }
+    renderSlotCharge();
+  }
+
+  function startAutoSlot() {
+    slotSpinning = true; slotSpinTime = 0; slotResultTimer = 0; slotWinType = ''; slotStopped = [false, false, false]; slotTickAcc = 0; isReach = false;
+    slotBox.classList.remove('win', 'reach'); slotBox.classList.add('spinning');
+    slotStatus.textContent = T().slotSpin;
+    reelEls.forEach(el => el.classList.remove('gold'));
+    renderSlotCharge();
+
+    const luckBonus = (save.upgrades.slotOC || 0) >= 1 ? 0.12 : 0;
+    const winProb = Math.min(0.86, (rushTimer > 0 ? GAME_CONFIG.rushSlotWinRate : GAME_CONFIG.baseSlotWinRate) + luckBonus);
+    const roll = Math.random();
+    if (roll < winProb) {
+      const r2 = Math.random();
+      const sym = r2 < 0.14 ? '👑' : (r2 < 0.30 ? '7' : (r2 < 0.50 ? '💎' : (r2 < 0.68 ? '⚡' : (r2 < 0.84 ? '🌀' : '🎯'))));
+      slotTargetSyms = [sym, sym, sym];
+    } else if (roll < winProb + 0.28) {
+      const s1 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      const s2 = SYMBOLS[(SYMBOLS.indexOf(s1) + 1 + Math.floor(Math.random() * 4)) % SYMBOLS.length];
+      slotTargetSyms = [s1, s1, s2];
+    } else {
+      const i0 = Math.floor(Math.random() * SYMBOLS.length);
+      slotTargetSyms = [SYMBOLS[i0], SYMBOLS[(i0 + 1) % SYMBOLS.length], SYMBOLS[(i0 + 2) % SYMBOLS.length]];
+    }
+  }
+
+  function resolveSlot() {
+    const t = T(), st = getStage();
+    slotSpinning = false; slotResultTimer = 1.35; slotBox.classList.remove('spinning', 'reach');
+    let [a, b, c] = slotTargetSyms;
+
+    // 18% surprise "RESPIN COMEBACK!" when a Reach narrowly misses!
+    if (a === b && b !== c && Math.random() < (0.18 + (save.upgrades.respinLuck || 0) * 0.12)) {
+      c = a;
+      slotDisplaySyms[2] = c;
+      reelEls[2].textContent = c;
+      showToast(t.slotRespin, 'linear-gradient(90deg, #EC4899, #F59E0B)');
+    }
+
+    if (a === b && b === c) {
+      slotWinType = 'JACKPOT';
+      slotBox.classList.add('win'); reelEls.forEach(el => el.classList.add('gold'));
+      runSlotWins++; save.stats.slotWins++;
+      if (a === '👑') {
+        slotStatus.textContent = '👑 GOD MODE!!';
+        addShards(Math.round(450 * st.shardMult)); score += Math.round(2500 * st.scoreMult);
+        triggerGodMode();
+      } else if (a === '7') {
+        save.stats.slot777++; slotStatus.textContent = '777 JACKPOT!!';
+        const jm = 1 + (save.upgrades.jackpotMult || 0) * 0.4; addShards(Math.round(300 * st.shardMult * jm)); score += Math.round(1500 * st.scoreMult * jm);
+        triggerBgFx('rainbow', 3.5);
+        AudioEngine.playSlotWin(true);
+        if (rushTimer > 0) { triggerGodMode(); }
+        else { triggerKakuhen(t.r777); showToast(t.toast777, 'linear-gradient(90deg, #EAB308, #DC2626)'); }
+      } else if (a === '💎') {
+        const g = Math.round(250 * st.shardMult * (1 + (save.upgrades.jackpotMult || 0) * 0.4)); slotStatus.textContent = `+${g} 💎!`;
+        triggerBgFx('gems', 3.2);
+        addShards(g); AudioEngine.playSlotWin(false);
+        showToast(t.toastGem(g), 'linear-gradient(90deg, #F59E0B, #EA580C)');
+      } else if (a === '⚡') {
+        const scPts = Math.round(Math.max(600, combo * 80) * st.scoreMult);
+        slotStatus.textContent = `+${scPts}!`; score += scPts; addShards(Math.round(60 * st.shardMult));
+        triggerBgFx('lightning', 2.4);
+        AudioEngine.playSlotWin(false);
+        showToast(t.toastBolt(scPts), 'linear-gradient(90deg, #2563EB, #06B6D4)');
+      } else if (a === '🌀') {
+        const smDur = 5.0 + (save.upgrades.slowExtend || 0) * 3.0;
+        slotStatus.textContent = `SLOW-MO ${smDur}s!`; slowMoTimer = smDur; updateBuffPill();
+        triggerBgFx('warp', 3.2);
+        addShards(Math.round(50 * st.shardMult)); AudioEngine.playSlotWin(false);
+        showToast(t.toastSlow, 'linear-gradient(90deg, #06B6D4, #3B82F6)');
+      } else {
+        const gHits = 3 + (save.upgrades.giantExtend || 0); slotStatus.textContent = `GIANT ×${gHits}!`; giantArcHits = gHits; updateBuffPill();
+        triggerBgFx('radar', 2.8);
+        addShards(Math.round(50 * st.shardMult)); AudioEngine.playSlotWin(false);
+        showToast(t.toastGiant, 'linear-gradient(90deg, #10B981, #059669)');
+      }
+      emitBurst(CX, CY, '#FACC15', 38); checkRankUp(); updateMissionUI();
+    } else if (a === b) {
+      slotWinType = 'PAIR';
+      slotStatus.textContent = 'PAIR +25💎'; addShards(25); score += 80; AudioEngine.playSlotStop(2);
+    } else {
+      renderSlotCharge();
+    }
+    persist();
+    if (slotQueue > 0 && running) { slotQueue--; slotQueueTimer = setTimeout(() => { slotQueueTimer = null; if (running && appScreen === 'play' && !slotSpinning) startAutoSlot(); }, 420); }
+  }
+
+  function updateSlot(dt) {
+    if (!running || !slotSpinning) return;
+    slotSpinTime += dt; slotTickAcc += dt;
+    const stopTimes = [0.65, 1.15, isReach ? 2.30 : 1.70], tickRate = isReach ? 0.12 : 0.075;
+    if (slotTickAcc >= tickRate) {
+      slotTickAcc = 0; AudioEngine.playSlotTick();
+      for (let i = 0; i < 3; i++) if (!slotStopped[i]) { const sym = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]; slotDisplaySyms[i] = sym; reelEls[i].textContent = sym; }
+    }
+    for (let i = 0; i < 3; i++) {
+      if (!slotStopped[i] && slotSpinTime >= stopTimes[i]) {
+        slotStopped[i] = true; slotDisplaySyms[i] = slotTargetSyms[i]; reelEls[i].textContent = slotTargetSyms[i]; AudioEngine.playSlotStop(i);
+        if (i === 1 && slotTargetSyms[0] === slotTargetSyms[1]) { isReach = true; slotBox.classList.add('reach'); slotStatus.textContent = T().slotReach; }
+      }
+    }
+    if (slotSpinTime >= stopTimes[2] + 0.14) resolveSlot();
+  }
+
+  // =========================================================================
+  // KAKUHEN, MISSIONS & MODAL RENDERERS
+  // =========================================================================
+  function triggerBgFx(type, dur) {
+    bgFxType = type; bgFxTimer = dur;
+  }
+
+  function initWarpStars() {
+    warpStars = [];
+    for (let i = 0; i < 65; i++) {
+      warpStars.push({ a: Math.random() * Math.PI * 2, d: 30 + Math.random() * 480, spd: 260 + Math.random() * 520, hue: Math.random() * 360 });
+    }
+  }
+
+  function triggerGodMode() {
+    const t = T();
+    godMaxDur = 7.0;
+    godTimer = godMaxDur;
+    rushTimer = 0; rushChain = 0;
+    stageEl.classList.remove('kakuhen');
+    stageEl.classList.add('godmode');
+    initWarpStars();
+    triggerBgFx('rainbow', godMaxDur);
+    AudioEngine.playGodStart(); AudioEngine.startGodGroove();
+    flashAlpha = 0.45; flashColor = '#FFFFFF'; shake = 16; zoomPunch = 0.08;
+    emitBurst(CX, CY, '#FACC15', 55); emitBurst(CX, CY, '#EC4899', 40);
+    pulseRings.push({ x: CX, y: CY, r: 50, speed: 420, alpha: 1.0, color: '#EC4899', lw: 7 });
+    pulseRings.push({ x: CX, y: CY, r: 80, speed: 360, alpha: 1.0, color: '#38BDF8', lw: 6 });
+    showToast(t.toastGod, 'linear-gradient(90deg, #A855F7, #EC4899, #F59E0B)');
+    updateMissionUI();
+  }
+
+  function endGodMode() {
+    godTimer = 0;
+    stageEl.classList.remove('godmode');
+    AudioEngine.stopGodGroove();
+    renderPips(); updateMissionUI();
+  }
+
+  function triggerKakuhen(reason) {
+    if (godTimer > 0) {
+      score += 1000; addShards(150);
+      showToast('👑 GOD BONUS! +1,000点 & +150💎', 'linear-gradient(90deg, #A855F7, #EC4899)');
+      return;
+    }
+    const t = T(), isExtend = rushTimer > 0;
+    rushMaxDur = GAME_CONFIG.baseRushDurationSec + (save.upgrades.rushMaster || 0) * 2.5;
+    rushTimer = isExtend ? Math.min(rushMaxDur + 4, rushTimer + 5.5) : rushMaxDur;
+    rushChain = isExtend ? rushChain + 1 : 1;
+    if (rushChain >= 3) { triggerGodMode(); return; }
+    totalRushCount++; save.stats.totalRushes++; perfectStreak = 0;
+    stageEl.classList.add('kakuhen');
+    AudioEngine.playKakuhenStart(isExtend); AudioEngine.startRushGroove();
+    flashAlpha = 0.34; flashColor = '#FACC15'; shake = 12; zoomPunch = 0.06;
+    emitBurst(CX, CY, '#FDE047', 46);
+    pulseRings.push({ x: CX, y: CY, r: 70, speed: 340, alpha: 1.0, color: '#FACC15', lw: 6 });
+    const mult = Math.min(12, 4 + rushChain * 2 + (save.upgrades.rushMaster || 0));
+    showToast(isExtend ? t.toastExtend(rushChain, mult) : t.toastRush(reason, mult), 'linear-gradient(90deg, #F59E0B, #DC2626)');
+    persist(); updateMissionUI();
+  }
+
+  function endKakuhen() {
+    rushTimer = 0; rushChain = 0; stageEl.classList.remove('kakuhen');
+    AudioEngine.stopRushGroove(); renderPips(); updateMissionUI();
+  }
+
+  function updateMissionUI() {
+    const t = T();
+    if (godTimer > 0) {
+      missionBox.style.display = 'none'; pStreakWrap.style.display = 'none';
+      rushHud.classList.add('active', 'god'); rushHud.classList.remove('danger');
+      rushTitle.textContent = t.godTitle;
+      rushSubLeft.textContent = t.godSubLeft;
+      rushSubRight.textContent = t.godSubRight;
+      rushBadge.textContent = '×20 · 💎×5';
+      rushTimerText.textContent = `${godTimer.toFixed(1)}s`;
+      rushGaugeFill.style.width = Math.min(100, (godTimer / godMaxDur) * 100) + '%';
+      return;
+    }
+    if (rushTimer > 0) {
+      missionBox.style.display = 'none'; pStreakWrap.style.display = 'none';
+      rushHud.classList.add('active'); rushHud.classList.remove('god');
+      rushHud.classList.toggle('danger', rushTimer <= 2.6);
+      rushTitle.textContent = t.rushTitle;
+      rushSubLeft.textContent = t.rushSubLeft;
+      rushSubRight.textContent = t.rushSubRight;
+      const mult = Math.min(12, 4 + rushChain * 2 + (save.upgrades.rushMaster || 0));
+      rushBadge.textContent = `${rushChain}${t.chainUnit} · ×${mult}`;
+      rushTimerText.textContent = `${rushTimer.toFixed(1)}s`;
+      rushGaugeFill.style.width = Math.min(100, (rushTimer / rushMaxDur) * 100) + '%';
+      return;
+    }
+    rushHud.classList.remove('active', 'danger', 'god');
+    missionBox.style.display = 'block'; pStreakWrap.style.display = 'flex';
+
+    const getMetric = (type) => type === 'perfect' ? perfects : (type === 'rush' ? totalRushCount : (type === 'slot' ? runSlotWins : score));
+    const m = MISSIONS[save.missionIdx % MISSIONS.length];
+    const cycle = Math.floor(save.missionIdx / MISSIONS.length);
+    const target = m.target * (cycle + 1), reward = m.reward + cycle * 40;
+    const progress = Math.max(0, getMetric(m.type) - missionStartVal);
+    const pct = Math.min(100, Math.round(progress / target * 100));
+    missionText.textContent = `${t.missions[m.idx]} (${Math.min(progress, target)}/${target})`;
+    missionReward.textContent = `+${reward} 💎`; missionFill.style.width = pct + '%';
+
+    if (running && progress >= target) {
+      addShards(reward); save.missionIdx++;
+      const nextM = MISSIONS[save.missionIdx % MISSIONS.length];
+      missionStartVal = getMetric(nextM.type); persist();
+      showToast(t.toastMission(reward), 'linear-gradient(90deg, #10B981, #059669)');
+      AudioEngine.playSlotWin(false); emitBurst(CX, CY, '#FBBF24', 30);
+      const nextCycle = Math.floor(save.missionIdx / MISSIONS.length);
+      missionText.textContent = `${t.missions[nextM.idx]} (0/${nextM.target * (nextCycle + 1)})`;
+      missionReward.textContent = `+${nextM.reward + nextCycle * 40} 💎`; missionFill.style.width = '0%';
+    }
+  }
+
+  function checkRankUp() {
+    for (let i = RANKS.length - 1; i > currentRankIdx; i--) {
+      if (score >= RANKS[i].min) {
+        currentRankIdx = i; const r = RANKS[i]; hudRank.textContent = r.label;
+        if (r.bonus > 0) { addShards(r.bonus); showToast(T().toastRank(r.label, r.bonus)); AudioEngine.playSlotWin(false); emitBurst(CX, CY, '#FDE047', 30); }
+        break;
+      }
+    }
+  }
+
+  function getNextUnlockGoal() {
+    const t = T(), goals = [];
+    STAGES.forEach(st => { if (!save.unlockedStages.includes(st.id)) goals.push({ name: t.stages[st.idx][0], cost: st.cost }); });
+    UPGRADES.forEach(u => { const lv = save.upgrades[u.id] || 0; if (lv < u.maxLv) goals.push({ name: `${t.upgrades[u.id][0]} Lv.${lv + 1}`, cost: u.costs[lv] }); });
+    Object.entries(SKINS).forEach(([k, s]) => { if (!save.unlockedSkins.includes(k)) goals.push({ name: s.name, cost: s.cost }); });
+    goals.sort((a, b) => a.cost - b.cost);
+    return goals[0] || null;
+  }
+
+  function updateNextRewardBar() {
+    const t = T(), goal = getNextUnlockGoal();
+    const nrLabel = document.getElementById('nrLabel'), nrPct = document.getElementById('nrPct'), nrFill = document.getElementById('nrFill');
+    if (!goal) { nrLabel.textContent = t.allUnlocked; nrPct.textContent = '100%'; nrFill.style.width = '100%'; return; }
+    const pct = Math.min(100, Math.round(save.shards / goal.cost * 100));
+    const rem = Math.max(0, goal.cost - save.shards);
+    nrLabel.textContent = rem === 0 ? t.canUnlock(goal.name) : t.nextUnlock(goal.name, rem.toLocaleString());
+    nrPct.textContent = pct + '%'; nrFill.style.width = pct + '%';
+  }
+
+  function renderStagesInto(container) {
+    const t = T(); container.innerHTML = '';
+    STAGES.forEach(st => {
+      const owned = save.unlockedStages.includes(st.id), active = save.stageId === st.id;
+      const [sname, sdesc] = t.stages[st.idx];
+      const div = document.createElement('div'); div.className = 'shop-item' + (active ? ' equipped' : '');
+      div.innerHTML = `
+        <div class="si-info">
+          <div class="si-name"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${st.accent};margin-right:6px"></span>${sname}</div>
+          <div class="si-desc">${sdesc}</div>
+          <div class="si-mult">${t.stageMult(st.scoreMult, st.shardMult)}${!owned ? ' · ' + t.stageFreeUnlock(st.scoreReq) : ''}</div>
+        </div>
+        <button class="buy-btn ${owned ? 'equip' : ''}" ${!owned && save.shards < st.cost ? 'disabled' : ''}>
+          ${active ? t.selected : (owned ? t.select : st.cost.toLocaleString() + ' 💎')}
+        </button>`;
+      div.querySelector('button').addEventListener('click', () => {
+        if (!owned) {
+          if (save.shards < st.cost) return;
+          save.shards -= st.cost; save.unlockedStages.push(st.id);
+          AudioEngine.playSlotWin(true); showToast(t.toastStageUnlock(sname), 'linear-gradient(90deg, #10B981, #059669)');
+        }
+        save.stageId = st.id; persist(); applyStageTheme(); syncHomeUI(); renderStagesInto(container);
+      });
+      container.appendChild(div);
+    });
+  }
+
+  function renderShopInto(container) {
+    const t = T(); container.innerHTML = '';
+    subtabSkill.classList.toggle('active', shopSubTab === 'skill');
+    subtabSkin.classList.toggle('active', shopSubTab === 'skin');
+    skillPager.classList.toggle('show', activeModal === 'shop' && shopSubTab === 'skill');
+    if (shopSubTab === 'skill') {
+      const pNames = t.pageNames || ['1/3', '2/3', '3/3'];
+      pagerTitle.textContent = pNames[skillPage] || `PAGE ${skillPage + 1} / 3`;
+      btnPrevPage.disabled = skillPage <= 0;
+      btnNextPage.disabled = skillPage >= 2;
+      UPGRADES.filter(u => u.page === skillPage).forEach(u => {
+        const lv = save.upgrades[u.id] || 0, maxed = lv >= u.maxLv, cost = maxed ? 0 : u.costs[lv];
+        const [uname, udesc] = t.upgrades[u.id];
+        const div = document.createElement('div'); div.className = 'shop-item' + (maxed ? ' equipped' : '');
+        div.innerHTML = `<div class="si-info"><div class="si-name">${uname} <span style="color:#38BDF8">Lv.${lv}/${u.maxLv}</span></div><div class="si-desc">${udesc}</div></div><button class="buy-btn" ${maxed || save.shards < cost ? 'disabled' : ''}>${maxed ? 'MAX' : cost.toLocaleString() + ' 💎'}</button>`;
+        if (!maxed) {
+          div.querySelector('button').addEventListener('click', () => {
+            if (save.shards < cost) return;
+            save.shards -= cost; save.upgrades[u.id] = lv + 1; persist(); AudioEngine.playSlotWin(false);
+            showToast(`${uname} Lv.${lv + 1}!`, 'linear-gradient(90deg, #2563EB, #06B6D4)');
+            syncHomeUI(); renderShopInto(container);
+          });
+        }
+        container.appendChild(div);
+      });
+    } else {
+      Object.entries(SKINS).forEach(([key, sk]) => {
+        const owned = save.unlockedSkins.includes(key), eq = save.skin === key;
+        const sdesc = (t.skins && t.skins[key]) ? t.skins[key] : '';
+        const div = document.createElement('div'); div.className = 'shop-item' + (eq ? ' equipped' : '');
+        div.innerHTML = `<div class="si-info"><div class="si-name"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${sk.primary};box-shadow:0 0 8px ${sk.primary};margin-right:7px"></span>${sk.name}</div><div class="si-desc">${sdesc}</div></div><button class="buy-btn ${owned ? 'equip' : ''}" ${!owned && save.shards < sk.cost ? 'disabled' : ''}>${eq ? t.equipped : (owned ? t.equip : sk.cost.toLocaleString() + ' 💎')}</button>`;
+        div.querySelector('button').addEventListener('click', () => {
+          if (!owned) { if (save.shards < sk.cost) return; save.shards -= sk.cost; save.unlockedSkins.push(key); AudioEngine.playSlotWin(false); showToast(`${sk.name}!`); }
+          save.skin = key; persist(); syncHomeUI(); renderShopInto(container);
+        });
+        container.appendChild(div);
+      });
+    }
+  }
+
+  function renderAchInto(container) {
+    const t = T(); container.innerHTML = '';
+    ACHIEVEMENTS.forEach(a => {
+      const claimed = save.claimedAch.includes(a.id), done = a.check(save);
+      const [aname, adesc] = t.achs[a.idx];
+      const div = document.createElement('div'); div.className = 'shop-item' + (claimed ? ' equipped' : (done ? ' claimable' : ''));
+      div.innerHTML = `<div class="si-info"><div class="si-name">${aname}</div><div class="si-desc">${adesc}</div></div><button class="buy-btn ${claimed ? 'equip' : ''}" ${claimed || !done ? 'disabled' : ''}>${claimed ? t.claimed : (done ? t.claim(a.reward) : `+${a.reward}💎`)}</button>`;
+      if (done && !claimed) {
+        div.querySelector('button').addEventListener('click', () => {
+          save.claimedAch.push(a.id); addShards(a.reward); AudioEngine.playSlotWin(true);
+          showToast(`🏆 ${aname} +${a.reward} 💎!`, 'linear-gradient(90deg, #10B981, #059669)');
+          renderAchInto(container);
+        });
+      }
+      container.appendChild(div);
+    });
+  }
+
+
+  const LEAGUE_RIVALS = [
+    { name: 'NOVA_99', score: 120000, badge: 'SSS' },
+    { name: 'PULSE_KING', score: 65000, badge: 'SSS' },
+    { name: 'KAKUHEN_X', score: 38000, badge: 'SS' },
+    { name: 'ORBIT_PRO', score: 20000, badge: 'S' },
+    { name: 'NEON_STAR', score: 10000, badge: 'A' },
+    { name: 'CYBER_ACE', score: 4500, badge: 'B' },
+    { name: 'ROOKIE_01', score: 1500, badge: 'C' }
+  ];
+
+  function renderRankInto(container) {
+    const t = T();
+    container.innerHTML = '';
+    const bar = document.createElement('div');
+    bar.className = 'rank-name-bar';
+    bar.innerHTML = `<input class="rank-input" id="playerNameInput" maxlength="14" value="${(save.playerName || 'PLAYER').replace(/"/g,'')}" placeholder="NAME"><button class="buy-btn equip" id="btnSaveName">SAVE</button>`;
+    container.appendChild(bar);
+    bar.querySelector('#btnSaveName').addEventListener('click', () => {
+      const v = bar.querySelector('#playerNameInput').value.trim();
+      save.playerName = v || 'PLAYER'; persist();
+      renderRankInto(container);
+    });
+
+    const board = [...LEAGUE_RIVALS.map(r => Object.assign({ isMe: false }, r))];
+    if (save.best > 0) {
+      const myRank = [...RANKS].reverse().find(r => save.best >= r.min)?.label.replace('RANK ', '') || 'D';
+      board.push({ name: save.playerName || 'PLAYER', score: save.best, badge: myRank, isMe: true });
+    }
+    board.sort((a, b) => b.score - a.score);
+
+    const list = document.createElement('div');
+    list.className = 'rank-list';
+    board.forEach((row, idx) => {
+      const el = document.createElement('div');
+      el.className = 'rank-row' + (row.isMe ? ' me' : '');
+      el.innerHTML = `<div class="rank-pos">#${idx + 1}</div><div>${row.name}${row.isMe ? ' (YOU)' : ''}</div><div class="rank-pill">RANK ${row.badge}</div><div class="rank-score">${row.score.toLocaleString()}</div>`;
+      list.appendChild(el);
+    });
+    container.appendChild(list);
+
+    const note = document.createElement('div');
+    note.style.cssText = 'margin-top:10px;font-size:11px;color:#94A3B8;text-align:center';
+    note.textContent = t.rankNote || '';
+    container.appendChild(note);
+  }
+
+  // =========================================================================
+  // GAMEPLAY & VISUAL FX
+  // =========================================================================
+  function emitBurst(x, y, color, count) {
+    if (save.simpleMode) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, v = 130 + Math.random() * 410;
+      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.42 + Math.random() * 0.36, color, r: 2.5 + Math.random() * 4.5 });
+    }
+  }
+  function emitJustFX(x, y, color) {
+    if (save.simpleMode) return;
+    const baseRot = Math.random() * Math.PI;
+    for (let i = 0; i < 4; i++) lightBeams.push({ x, y, angle: baseRot + (Math.PI / 2) * i, len: 185, life: 0.28, color: i % 2 === 0 ? '#FFFFFF' : color });
+    pulseRings.push({ x, y, r: 16, speed: 520, alpha: 0.95, color: '#38BDF8', lw: 4 });
+    pulseRings.push({ x, y, r: 10, speed: 460, alpha: 0.85, color: '#F43F5E', lw: 3 });
+    pulseRings.push({ x, y, r: 4,  speed: 400, alpha: 0.95, color: '#FACC15', lw: 4.5 });
+  }
+  function shatterArc(tAngle, tArc, color) {
+    if (save.simpleMode) return;
+    for (let i = 0; i < 12; i++) {
+      const a = tAngle - tArc / 2 + (tArc * i / 11), x = CX + Math.cos(a) * R, y = CY + Math.sin(a) * R, v = 160 + Math.random() * 250;
+      arcShards.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, vrot: (Math.random() - 0.5) * 12, life: 0.52, color, w: 16, h: 8 });
+    }
+  }
+
+  function startGame() {
+    setScreen('play');
+    running = true; revivedThisRun = false; doubledThisRun = false; aegisBlocksLeft = save.upgrades.aegisGuard || 0;
+    angle = -Math.PI / 2; dir = 1; speed = GAME_CONFIG.initSpeed; wavePhase = 0;
+    targetArc = GAME_CONFIG.initArc;
+    shields = GAME_CONFIG.maxShields;
+    const scLv = save.upgrades.startCombo || 0; const initC = scLv === 3 ? 10 : (scLv === 2 ? 6 : (scLv === 1 ? 3 : 0));
+    score = 0; displayScore = 0; combo = initC; maxCombo = initC; hits = 0; perfects = 0; perfectStreak = 0;
+    runShards = 0; currentRankIdx = 0; runSlotWins = 0; missionStartVal = 0;
+    rushTimer = 0; rushChain = 0; totalRushCount = 0;
+    slowMoTimer = 0; giantArcHits = 0; godTimer = 0; bgFxType = null; bgFxTimer = 0; warpStars = [];
+    slotJustCharge = 0; slotQueue = 0; slotSpinning = false; slotResultTimer = 0; slotWinType = '';
+    slotBox.classList.remove('spinning', 'win', 'reach');
+    stageEl.classList.remove('kakuhen');
+    applyStageTheme(); AudioEngine.stopRushGroove();
+    particles = []; shardsFly = []; arcShards = []; floatTexts = []; pulseRings = []; trail = []; lightBeams = [];
+    spawnTarget(); renderShields(); renderPips(); renderSlotCharge(); updateBuffPill();
+    hudScore.textContent = '0'; hudRank.textContent = 'RANK D';
+    hudBest.textContent = 'BEST ' + save.best.toLocaleString();
+    syncHomeUI(); updateMissionUI();
+    lastTs = performance.now();
+  }
+
+  function endGame() {
+    const t = T();
+    running = false; endTimestamp = performance.now();
+    stageEl.classList.remove('kakuhen', 'godmode'); AudioEngine.stopRushGroove(); AudioEngine.stopGodGroove();
+    const prevBest = save.best;
+    if (score > save.best) {
+      save.best = score; teaseLine.textContent = t.newRec(score - prevBest); teaseLine.style.display = 'block';
+    } else if (prevBest > 0 && prevBest - score <= 800) {
+      teaseLine.textContent = t.closeRec(prevBest - score); teaseLine.style.display = 'block';
+    } else { teaseLine.style.display = 'none'; }
+    persist(); checkAutoStageUnlocks();
+    hudBest.textContent = 'BEST ' + save.best.toLocaleString();
+    document.getElementById('resScore').textContent = score.toLocaleString();
+    document.getElementById('resCombo').textContent = maxCombo;
+    document.getElementById('resSlot').textContent = runSlotWins;
+    document.getElementById('resEarned').textContent = '+' + runShards + ' 💎';
+    btnAdRevive.disabled = revivedThisRun;
+    btnAdDouble.disabled = doubledThisRun || runShards <= 0;
+    setScreen('gameover');
+    AudioEngine.playPenalty();
+  }
+
+  function simulateRewardedAd(title, onComplete) {
+    adSimTitle.textContent = title; adSimCount.textContent = '2'; adSimModal.classList.add('show');
+    let c = 2;
+    const iv = setInterval(() => {
+      c--; if (c > 0) adSimCount.textContent = String(c);
+      else { clearInterval(iv); adSimModal.classList.remove('show'); onComplete(); }
+    }, 850);
+  }
+
+  btnAdRevive.addEventListener('click', () => {
+    if (revivedThisRun) return;
+    simulateRewardedAd(T().adSimRevive, () => {
+      revivedThisRun = true; shields = 2; renderShields();
+      setScreen('play'); running = true; lastTs = performance.now();
+      AudioEngine.playSlotWin(false); showToast(T().toastRevive, 'linear-gradient(90deg, #10B981, #059669)');
+    });
+  });
+
+  btnAdDouble.addEventListener('click', () => {
+    if (doubledThisRun || runShards <= 0) return;
+    simulateRewardedAd(T().adSimDouble(runShards), () => {
+      doubledThisRun = true; addShards(runShards);
+      document.getElementById('resEarned').textContent = '+' + runShards + ' 💎';
+      btnAdDouble.disabled = true;
+      AudioEngine.playSlotWin(true); showToast(T().toastDouble, 'linear-gradient(90deg, #F59E0B, #EA580C)');
+    });
+  });
+
+  function getActivePalette() {
+    const s = SKINS[save.skin] || SKINS.cyan;
+    if (s.rainbow) return { primary: `hsl(${hueShift % 360}, 90%, 62%)`, od: `hsl(${(hueShift + 90) % 360}, 90%, 60%)`, fever: `hsl(${(hueShift + 180) % 360}, 95%, 65%)`, core: '#FFFFFF' };
+    return s;
+  }
+
+  function getEffectiveArc(inRush) {
+    const arcBoost = 1 + (save.upgrades.arcWiden || 0) * 0.09;
+    let a = (inRush ? Math.min(1.22, targetArc * 1.42) : targetArc) * arcBoost;
+    if (giantArcHits > 0) a = Math.min(1.75, a * 1.9);
+    return a;
+  }
+
+  function triggerAction() {
+    if (!running || appScreen !== 'play') return;
+    const t = T(), st = getStage(), inRush = rushTimer > 0;
+    const effectiveArc = getEffectiveArc(inRush);
+    const diff = angleDiff(angle, targetAngle);
+    const coyoteBonus = (save.upgrades.coyoteGrace || 0) * 0.012;
+    const halfWin = effectiveArc / 2 + (inRush ? 0.045 : GAME_CONFIG.coyoteRad) + coyoteBonus;
+    const sx = CX + Math.cos(angle) * R, sy = CY + Math.sin(angle) * R;
+    const pal = getActivePalette();
+
+    if (diff <= halfWin) {
+      hits++; combo++; if (combo > maxCombo) maxCombo = combo;
+      if (giantArcHits > 0) { giantArcHits--; updateBuffPill(); }
+
+      const justRatioEff = Math.min(0.45, GAME_CONFIG.justRatio * (1 + (save.upgrades.justZone || 0) * 0.18));
+      const inGod = godTimer > 0;
+      const isJust = inGod || inRush || diff <= effectiveArc * justRatioEff;
+      if (isJust) {
+        perfects++; save.stats.totalPerfects++;
+        if (!inRush) perfectStreak++;
+        chargeSlotOnJust();
+        // JUST heals +1 Shield (stacks up to max 3)!
+        if (shields < GAME_CONFIG.maxShields) {
+          shields++; renderShields();
+          floatTexts.push({ x: CX, y: CY - 78, text: '🛡️ +1 SHIELD', color: '#10B981', life: 0.9, size: 20 });
+        }
+      } else { perfectStreak = 0; }
+
+      if (isGoldenArc) triggerKakuhen(t.rGold);
+      else if (!inRush && perfectStreak >= GAME_CONFIG.justStreakForRush) triggerKakuhen(t.r5Just);
+      renderPips();
+
+      const nowRush = rushTimer > 0;
+      const godM = [20, 25, 30, 40][save.upgrades.godSurge || 0] || 20;
+      const mult = godTimer > 0 ? godM : (nowRush ? Math.min(12, 4 + rushChain * 2 + (save.upgrades.rushMaster || 0)) : (combo >= 5 ? 2 : 1));
+      const ascMult = 1 + (save.upgrades.ascension || 0) * 0.30;
+      const scoreSkillMult = (1 + (save.upgrades.scoreBoost || 0) * 0.18) * ascMult;
+      const pts = Math.round((isJust ? 30 : 10) * mult * st.scoreMult * scoreSkillMult);
+      score += pts;
+
+      const boostMult = (1 + (save.upgrades.shardTycoon || 0) * 0.25) * (1 + (save.upgrades.ascension || 0) * 0.30);
+      const earned = Math.max(1, Math.round((isJust ? 4 : 2) * (godTimer > 0 ? 5 : (nowRush ? 3 : 1)) * boostMult * st.shardMult));
+      addShards(earned);
+
+      for (let i = 0; i < Math.min(earned, 6); i++) {
+        shardsFly.push({ x: sx + (Math.random()-0.5)*22, y: sy + (Math.random()-0.5)*22, tx: W - 95, ty: 32, t: 0, dur: 0.40 + i * 0.04 });
+      }
+
+      hitstop = isJust ? 0.046 : 0.015; zoomPunch = isJust ? 0.048 : 0.02; shake = isJust ? 9.5 : 3;
+      if (isJust) { flashAlpha = nowRush ? 0.14 : 0.18; flashColor = nowRush ? '#FACC15' : '#FFFFFF'; emitJustFX(sx, sy, nowRush ? '#FACC15' : pal.core); }
+
+      const col = nowRush ? '#FACC15' : (isGoldenArc ? '#FDE047' : (isJust ? '#FFFFFF' : (combo >= 5 ? pal.od : pal.primary)));
+      shatterArc(targetAngle, effectiveArc, col);
+      emitBurst(sx, sy, col, isJust ? 34 : 13);
+      pulseRings.push({ x: CX, y: CY, r: R, speed: 320, alpha: 0.85, color: col, lw: isJust ? 5.5 : 3 });
+
+      const hypeMap = { 3: 'NICE!', 6: 'GREAT!!', 10: 'CRAZY!!', 15: 'INSANE!!!', 22: 'GODLIKE!!!!', 30: t.hypeMax };
+      if (hypeMap[combo] && !nowRush) floatTexts.push({ x: CX, y: CY - 122, text: hypeMap[combo], color: '#FDE047', life: 0.95, size: 32 });
+      floatTexts.push({ x: sx, y: sy - 28, text: (nowRush ? `RUSH ×${mult}! +` : (isJust ? '⚡JUST!! +' : '+')) + pts, color: col, life: 0.82, size: isJust ? 28 : 19 });
+
+      const maxSpdEff = GAME_CONFIG.maxSpeed * (1 - (save.upgrades.speedBrake || 0) * 0.06);
+      speed = GAME_CONFIG.initSpeed + (maxSpdEff - GAME_CONFIG.initSpeed) * (1 - Math.exp(-hits / GAME_CONFIG.speedRampDivisor));
+      targetArc = Math.max(GAME_CONFIG.minArc, GAME_CONFIG.initArc - hits * GAME_CONFIG.arcShrinkPerHit);
+
+      if (!nowRush && st.sameDirChance > 0 && Math.random() < st.sameDirChance) {
+        floatTexts.push({ x: CX, y: CY + 126, text: t.sameDirWarn, color: '#FB7185', life: 0.85, size: 22 });
+      } else { dir *= -1; }
+      spawnTarget();
+
+      AudioEngine.playHit(isJust, combo, nowRush);
+      checkRankUp(); updateMissionUI();
+    } else {
+      if (godTimer > 0) {
+        endGodMode();
+        shake = 18; flashAlpha = 0.28; flashColor = '#EF4444';
+        emitBurst(sx, sy, '#EF4444', 26);
+        floatTexts.push({ x: CX, y: CY - 110, text: '💥 GOD BREAK!!', color: '#FCA5A5', life: 1.0, size: 28 });
+        AudioEngine.playPenalty();
+        return;
+      }
+      if (inRush) {
+        if (aegisBlocksLeft > 0) {
+          aegisBlocksLeft--; shake = 10; flashAlpha = 0.22; flashColor = '#38BDF8';
+          emitBurst(sx, sy, '#38BDF8', 24);
+          floatTexts.push({ x: CX, y: CY - 110, text: '🛡️ AEGIS GUARD!', color: '#38BDF8', life: 1.0, size: 26 });
+          AudioEngine.playSlotWin(false); return;
+        }
+        endKakuhen();
+        shake = 18; flashAlpha = 0.28; flashColor = '#EF4444';
+        emitBurst(sx, sy, '#EF4444', 26);
+        floatTexts.push({ x: CX, y: CY - 110, text: t.rushBreak, color: '#FCA5A5', life: 1.0, size: 28 });
+        AudioEngine.playPenalty(); return;
+      }
+      shields--;
+      const saverLv = save.upgrades.comboSaver || 0;
+      combo = saverLv >= 3 ? Math.floor(combo * 0.85) : (saverLv === 2 ? Math.floor(combo * 0.70) : (saverLv === 1 ? Math.floor(combo * 0.50) : 0));
+      perfectStreak = 0; renderPips();
+      shake = 16; flashAlpha = 0.22; flashColor = '#EF4444';
+      renderShields(); emitBurst(sx, sy, '#EF4444', 22);
+      floatTexts.push({ x: sx, y: sy - 22, text: 'MISS -1🛡️', color: '#EF4444', life: 0.8, size: 23 });
+      AudioEngine.playPenalty();
+      if (shields <= 0) endGame();
+    }
+  }
+
+  function update(dt) {
+    hueShift += dt * 110; wavePhase += dt * 3.1;
+    if (appScreen === 'title' || appScreen === 'home') {
+      angle = normAngle(angle + 0.9 * dt);
+      trail.push({ x: CX + Math.cos(angle) * R, y: CY + Math.sin(angle) * R, life: 0.35 });
+      trail = trail.filter(t => { t.life -= dt; return t.life > 0; });
+      return;
+    }
+    if (displayScore < score) {
+      displayScore += Math.max(1, Math.ceil((score - displayScore) * Math.min(1, dt * 18)));
+      if (displayScore > score) displayScore = score;
+      hudScore.textContent = displayScore.toLocaleString();
+    }
+    if (hitstop > 0) { hitstop -= dt; dt *= 0.12; }
+    if (running) {
+      const st = getStage();
+      updateSlot(dt);
+      if (slowMoTimer > 0) { slowMoTimer = Math.max(0, slowMoTimer - dt); updateBuffPill(); }
+      if (slotResultTimer > 0) slotResultTimer = Math.max(0, slotResultTimer - dt);
+      if (bgFxTimer > 0) bgFxTimer = Math.max(0, bgFxTimer - dt);
+      if (godTimer > 0) {
+        godTimer = Math.max(0, godTimer - dt); updateMissionUI();
+        warpStars.forEach(w => { w.d += w.spd * dt; if (w.d > 760) { w.d = 30; w.a = Math.random() * Math.PI * 2; } });
+        if (godTimer === 0) endGodMode();
+      }
+      if (rushTimer > 0) {
+        rushTimer = Math.max(0, rushTimer - dt); updateMissionUI();
+        if (rushTimer === 0) endKakuhen();
+      }
+      let effSpeed = godTimer > 0 ? Math.min(GAME_CONFIG.maxSpeed, speed * 1.12) : (rushTimer > 0 ? Math.min(speed, GAME_CONFIG.rushSpeedCap) : speed);
+      if (st.speedWave > 0) effSpeed *= (1 + Math.sin(wavePhase) * st.speedWave);
+      if (slowMoTimer > 0) effSpeed *= 0.62;
+      if (st.arcDrift > 0) targetAngle = normAngle(targetAngle + arcDriftDir * st.arcDrift * (slowMoTimer > 0 ? 0.5 : 1) * dt);
+      angle = normAngle(angle + dir * effSpeed * dt);
+      trail.push({ x: CX + Math.cos(angle) * R, y: CY + Math.sin(angle) * R, life: 0.28 });
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 58);
+    if (zoomPunch > 0) zoomPunch = Math.max(0, zoomPunch - dt * 0.26);
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.45);
+    particles = particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.95; p.vy *= 0.95; p.life -= dt; return p.life > 0; });
+    arcShards = arcShards.filter(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vrot * dt; s.life -= dt; return s.life > 0; });
+    lightBeams = lightBeams.filter(b => { b.life -= dt; return b.life > 0; });
+    shardsFly = shardsFly.filter(f => { f.t += dt; return f.t < f.dur; });
+    floatTexts = floatTexts.filter(t => { t.y -= 62 * dt; t.life -= dt; return t.life > 0; });
+    pulseRings = pulseRings.filter(p => { p.r += (p.speed || 310) * dt; p.alpha -= 1.8 * dt; return p.alpha > 0; });
+    trail = trail.filter(t => { t.life -= dt; return t.life > 0; });
+  }
+
+  function draw() {
+    ctx.save(); ctx.clearRect(0, 0, W, H);
+    const t = T(), st = getStage(), pal = getActivePalette(), inRush = rushTimer > 0, od = combo >= 5;
+    const activeCol = inRush ? '#FACC15' : (od ? pal.od : pal.primary);
+    const effectiveArc = getEffectiveArc(inRush);
+
+    const sc = save.simpleMode ? 1 : (1 + zoomPunch);
+    ctx.translate(CX, CY); ctx.scale(sc, sc);
+    if (!save.simpleMode && shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    ctx.translate(-CX, -CY);
+
+    const inGod = godTimer > 0;
+    // Dynamic Background Celebration FX (Slot Wins & GOD MODE!)
+    if (!save.simpleMode && running && (bgFxTimer > 0 || inGod)) {
+      const fxAlpha = inGod ? 0.85 : Math.min(1, bgFxTimer / 1.0);
+      ctx.save();
+      if (inGod) {
+        // Hyperspace Rainbow Warp Stars flying toward player!
+        warpStars.forEach(w => {
+          const x1 = CX + Math.cos(w.a) * w.d, y1 = CY + Math.sin(w.a) * w.d;
+          const x2 = CX + Math.cos(w.a) * (w.d + 36), y2 = CY + Math.sin(w.a) * (w.d + 36);
+          ctx.strokeStyle = `hsla(${(w.hue + hueShift) % 360}, 95%, 68%, 0.78)`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        });
+      }
+      if (bgFxType === 'gems') {
+        for (let i = 0; i < 24; i++) {
+          const gx = ((i * 97 + hueShift * 3.5) % (W + 80)) - 40;
+          const gy = ((i * 73 + hueShift * 5.2) % (H + 80)) - 40;
+          ctx.fillStyle = `rgba(250, 204, 21, ${0.35 * fxAlpha})`;
+          ctx.beginPath(); ctx.moveTo(gx, gy - 12); ctx.lineTo(gx + 9, gy); ctx.lineTo(gx, gy + 12); ctx.lineTo(gx - 9, gy); ctx.closePath(); ctx.fill();
+        }
+      } else if (bgFxType === 'lightning') {
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.42 * fxAlpha})`; ctx.lineWidth = 3;
+        for (let b = 0; b < 4; b++) {
+          let lx = 180 + b * 300 + Math.sin(hueShift * 0.3 + b) * 60, ly = 0;
+          ctx.beginPath(); ctx.moveTo(lx, ly);
+          for (let s = 0; s < 6; s++) { lx += (Math.sin(hueShift + s * 3 + b) * 45); ly += 120; ctx.lineTo(lx, ly); }
+          ctx.stroke();
+        }
+      } else if (bgFxType === 'warp') {
+        for (let i = 0; i < 5; i++) {
+          const wr = ((hueShift * 2.8 + i * 140) % 680);
+          ctx.strokeStyle = `rgba(34, 211, 238, ${0.28 * fxAlpha * (1 - wr / 680)})`;
+          ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(CX, CY, wr, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else if (bgFxType === 'radar') {
+        const ra = hueShift * 0.05;
+        ctx.strokeStyle = `rgba(16, 185, 129, ${0.32 * fxAlpha})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(CX + Math.cos(ra) * 650, CY + Math.sin(ra) * 650); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(CX - Math.cos(ra) * 650, CY - Math.sin(ra) * 650); ctx.stroke();
+      } else if (bgFxType === 'rainbow') {
+        const g = ctx.createRadialGradient(CX, CY, 60, CX, CY, 560);
+        g.addColorStop(0, `hsla(${hueShift % 360}, 90%, 55%, ${0.22 * fxAlpha})`);
+        g.addColorStop(0.5, `hsla(${(hueShift + 120) % 360}, 90%, 50%, ${0.14 * fxAlpha})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    if (!save.simpleMode && running && (inGod || inRush || combo >= 8)) {
+      const lineCount = inRush ? 28 : 16;
+      ctx.strokeStyle = inRush ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = inRush ? 2.5 : 1.5;
+      for (let i = 0; i < lineCount; i++) {
+        const a = (Math.PI * 2 * i / lineCount) + (hueShift * 0.008);
+        const r1 = 335 + Math.sin(hueShift * 0.12 + i) * 28;
+        ctx.beginPath(); ctx.moveTo(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1); ctx.lineTo(CX + Math.cos(a) * 760, CY + Math.sin(a) * 760); ctx.stroke();
+      }
+    }
+
+    if (inRush) {
+      const grad = ctx.createRadialGradient(CX, CY, 40, CX, CY, 440);
+      grad.addColorStop(0, 'rgba(250, 204, 21, 0.26)'); grad.addColorStop(0.55, 'rgba(220, 38, 38, 0.12)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    }
+
+    const ringPulse = st.speedWave > 0 ? Math.sin(wavePhase) * 6 : 0;
+    ctx.strokeStyle = inRush ? 'rgba(250, 204, 21, 0.18)' : 'rgba(148, 163, 184, 0.10)'; ctx.lineWidth = 1;
+    [R * 0.60 + ringPulse, R, R * 1.38 - ringPulse].forEach(rad => { ctx.beginPath(); ctx.arc(CX, CY, rad, 0, Math.PI * 2); ctx.stroke(); });
+
+    pulseRings.forEach(p => { ctx.strokeStyle = p.color; ctx.globalAlpha = Math.max(0, p.alpha); ctx.lineWidth = p.lw; ctx.beginPath(); ctx.arc(p.x ?? CX, p.y ?? CY, p.r, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+
+    lightBeams.forEach(b => {
+      const alpha = Math.max(0, b.life / 0.28), len = b.len * (1.25 - alpha * 0.35);
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle); ctx.fillStyle = b.color; ctx.globalAlpha = alpha * 0.9;
+      ctx.beginPath(); ctx.moveTo(0, -4 * alpha); ctx.lineTo(len, 0); ctx.lineTo(0, 4 * alpha); ctx.closePath(); ctx.fill(); ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = inRush ? 'rgba(250, 204, 21, 0.26)' : 'rgba(148, 163, 184, 0.16)'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.stroke();
+
+    if (appScreen === 'play' || appScreen === 'gameover') {
+      const arcColor = isGoldenArc ? '#FACC15' : activeCol;
+      ctx.shadowColor = arcColor; ctx.shadowBlur = isGoldenArc || inRush ? 28 : 14;
+      ctx.strokeStyle = arcColor; ctx.lineWidth = isGoldenArc || inRush ? 24 : 20; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(CX, CY, R, targetAngle - effectiveArc / 2, targetAngle + effectiveArc / 2); ctx.stroke();
+
+      const visJust = Math.min(0.45, GAME_CONFIG.justRatio * (1 + (save.upgrades.justZone || 0) * 0.18));
+      ctx.shadowColor = '#FFFFFF'; ctx.shadowBlur = 18;
+      ctx.strokeStyle = isGoldenArc ? '#FFFFFF' : pal.core;
+      ctx.beginPath(); ctx.arc(CX, CY, R, targetAngle - effectiveArc * visJust, targetAngle + effectiveArc * visJust); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      if (isGoldenArc && running) {
+        const gx = CX + Math.cos(targetAngle) * (R + 38), gy = CY + Math.sin(targetAngle) * (R + 38);
+        ctx.fillStyle = '#FEF08A'; ctx.font = '900 15px -apple-system, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(inRush ? t.arcExtend : t.arcGold, gx, gy);
+      }
+
+      arcShards.forEach(s => {
+        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillStyle = s.color; ctx.globalAlpha = Math.max(0, s.life * 1.9);
+        ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h); ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = inRush ? 'rgba(69, 10, 10, 0.86)' : 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath(); ctx.arc(CX, CY, CORE_R, 0, Math.PI * 2); ctx.fill();
+
+      // THICK 3-SEGMENT SHIELD GAUGE RING (Impossible to miss!)
+      const segCount = GAME_CONFIG.maxShields;
+      const segSpan = (Math.PI * 2) / segCount;
+      const segGap = 0.16;
+      const shieldColor = shields >= 3 ? '#10B981' : (shields === 2 ? '#F59E0B' : '#EF4444');
+      for (let i = 0; i < segCount; i++) {
+        const a0 = -Math.PI / 2 + i * segSpan + segGap / 2;
+        const a1 = -Math.PI / 2 + (i + 1) * segSpan - segGap / 2;
+        const filled = i < shields;
+        ctx.lineWidth = 15;
+        ctx.lineCap = 'butt';
+        if (filled) {
+          ctx.strokeStyle = shieldColor;
+          ctx.shadowColor = shieldColor;
+          ctx.shadowBlur = shields === 1 ? 22 : 14;
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.shadowBlur = 0;
+        }
+        ctx.lineWidth = Math.max(9, R * 0.072);
+        ctx.beginPath(); ctx.arc(CX, CY, CORE_R + 2, a0, a1); ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const showCenterSlot = slotSpinning || slotResultTimer > 0;
+      if (showCenterSlot) {
+        // Integrated Center Core Holographic Slot (right in player's line of sight!)
+        const isWin = !slotSpinning && slotWinType === 'JACKPOT';
+        const labelCol = isWin ? '#FACC15' : (isReach ? '#FCA5A5' : '#38BDF8');
+        ctx.fillStyle = labelCol;
+        ctx.font = `900 ${Math.max(10, Math.round(CORE_R * 0.14))}px -apple-system, sans-serif`;
+        ctx.fillText(isWin ? '★ JACKPOT! ★' : (isReach ? '🔥 REACH!!' : 'SLOT SPIN'), CX, CY - CORE_R * 0.44);
+
+        const boxW = CORE_R * 0.44, boxH = CORE_R * 0.46, gap = CORE_R * 0.08;
+        const totalW = boxW * 3 + gap * 2;
+        const startX = CX - totalW / 2;
+        const boxY = CY - boxH / 2 + 2;
+
+        for (let i = 0; i < 3; i++) {
+          const rx = startX + i * (boxW + gap);
+          ctx.fillStyle = isWin ? 'rgba(250, 204, 21, 0.22)' : (isReach && i < 2 ? 'rgba(239, 68, 68, 0.24)' : 'rgba(2, 6, 23, 0.72)');
+          ctx.strokeStyle = isWin ? '#FACC15' : (isReach && i < 2 ? '#EF4444' : 'rgba(56, 189, 248, 0.55)');
+          ctx.lineWidth = isWin || (isReach && i < 2) ? 2.2 : 1.2;
+          ctx.beginPath();
+          ctx.roundRect(rx, boxY, boxW, boxH, 7);
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `900 ${Math.max(16, Math.round(CORE_R * 0.27))}px -apple-system, sans-serif`;
+          ctx.fillText(slotDisplaySyms[i], rx + boxW / 2, boxY + boxH / 2 + 1);
+        }
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = `800 ${Math.max(10, Math.round(CORE_R * 0.135))}px -apple-system, sans-serif`;
+        ctx.fillText(`COMBO ${combo}`, CX, CY + CORE_R * 0.48);
+      } else {
+        ctx.fillStyle = activeCol; ctx.font = `900 ${Math.max(10, Math.round(CORE_R * 0.145))}px -apple-system, sans-serif`;
+        ctx.fillText(godTimer > 0 ? '👑 GOD MODE' : (inRush ? 'GOLD RUSH' : (od ? 'OVERDRIVE' : st.badge)), CX, CY - CORE_R * 0.42);
+        ctx.fillStyle = '#FFFFFF'; ctx.font = `900 ${Math.max(28, Math.round(CORE_R * 0.48))}px -apple-system, sans-serif`;
+        ctx.fillText(String(combo), CX, CY - 2);
+        const godM = [20, 25, 30, 40][save.upgrades.godSurge || 0] || 20;
+      const mult = godTimer > 0 ? godM : (inRush ? Math.min(12, 4 + rushChain * 2 + (save.upgrades.rushMaster || 0)) : (od ? 2 : 1));
+        ctx.fillStyle = inRush ? '#FEF08A' : (od ? '#34D399' : '#94A3B8');
+        ctx.font = `800 ${Math.max(11, Math.round(CORE_R * 0.165))}px -apple-system, sans-serif`;
+        ctx.fillText(`SCORE ×${(mult * st.scoreMult).toFixed(1).replace(/\.0$/, '')}`, CX, CY + CORE_R * 0.34);
+
+        // Integrated Slot Charge Pips inside the Center Core (0/3 JUST -> Spin!)
+        const req = getJustsPerSlot();
+        const pipR = Math.max(3.5, CORE_R * 0.048), pipGap = pipR * 3.1;
+        const pipStartX = CX - ((req - 1) * pipGap) / 2;
+        const pipY = CY + CORE_R * 0.56;
+        for (let i = 0; i < req; i++) {
+          ctx.beginPath();
+          ctx.arc(pipStartX + i * pipGap, pipY, pipR, 0, Math.PI * 2);
+          if (i < slotJustCharge) {
+            ctx.fillStyle = '#38BDF8'; ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
+          } else {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.25)'; ctx.fill();
+          }
+        }
+      }
+    }
+
+    trail.forEach(tr => {
+      ctx.fillStyle = activeCol; ctx.globalAlpha = Math.max(0, tr.life * 1.7);
+      ctx.beginPath(); ctx.arc(tr.x, tr.y, 9.5 * (tr.life / 0.28), 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    const sx = CX + Math.cos(angle) * R, sy = CY + Math.sin(angle) * R;
+    ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = activeCol; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    particles.forEach(p => { ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life * 1.6); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalAlpha = 1;
+
+    shardsFly.forEach(f => {
+      const u = f.t / f.dur, ease = u * u * (3 - 2 * u);
+      const x = f.x + (f.tx - f.x) * ease, y = f.y + (f.ty - f.y) * ease - Math.sin(u * Math.PI) * 55;
+      ctx.fillStyle = '#FACC15'; ctx.shadowColor = '#F59E0B'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    });
+
+    ctx.textAlign = 'center';
+    floatTexts.forEach(f => {
+      ctx.font = `900 ${f.size}px -apple-system, sans-serif`;
+      ctx.fillStyle = f.color; ctx.globalAlpha = Math.max(0, f.life * 1.45);
+      ctx.fillText(f.text, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+
+    if (!save.simpleMode && flashAlpha > 0) { ctx.fillStyle = flashColor; ctx.globalAlpha = flashAlpha; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts; update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+
+  function cycleLang() {
+    save.lang = LANG_ORDER[(LANG_ORDER.indexOf(save.lang) + 1) % LANG_ORDER.length];
+    persist(); applyLanguage();
+  }
+  function toggleMute() { save.muted = !save.muted; persist(); syncVolButtons(); }
+  function toggleSimpleMode() {
+    save.simpleMode = !save.simpleMode; persist(); syncFxButtons();
+    if (save.simpleMode) { shake = 0; zoomPunch = 0; flashAlpha = 0; particles = []; arcShards = []; lightBeams = []; }
+  }
+
+  // Events
+  btnEnterHome.addEventListener('click', (e) => { e.stopPropagation(); setScreen('home'); });
+  screenTitle.addEventListener('click', (e) => { if (e.target.closest('button')) return; setScreen('home'); });
+  btnPlayFromHome.addEventListener('click', startGame);
+  btnOpenStages.addEventListener('click', () => openModal('stages'));
+  btnOpenShop.addEventListener('click', () => openModal('shop'));
+  btnOpenAch.addEventListener('click', () => openModal('ach'));
+  btnOpenRank.addEventListener('click', () => openModal('rank'));
+  btnPrevPage.addEventListener('click', () => { if (skillPage > 0) { skillPage--; renderShopInto(modalGrid); } });
+  btnNextPage.addEventListener('click', () => { if (skillPage < 2) { skillPage++; renderShopInto(modalGrid); } });
+  btnCloseModal.addEventListener('click', closeModal);
+  homeModal.addEventListener('click', (e) => { if (e.target === homeModal) closeModal(); });
+
+  btnRetry.addEventListener('click', startGame);
+  btnGoHome.addEventListener('click', () => setScreen('home'));
+  btnBackHome.addEventListener('click', (e) => {
+    e.stopPropagation();
+    btnBackHome.blur();
+    const now = performance.now();
+    if (now < homeConfirmUntil) {
+      setScreen('home');
+    } else {
+      homeConfirmUntil = now + 2600;
+      btnBackHome.textContent = T().homeConfirm;
+      setTimeout(() => { if (performance.now() >= homeConfirmUntil) btnBackHome.textContent = '🏠 HOME'; }, 2650);
+    }
+  });
+  subtabSkill.addEventListener('click', () => { shopSubTab = 'skill'; renderShopInto(modalGrid); });
+  subtabSkin.addEventListener('click', () => { shopSubTab = 'skin'; renderShopInto(modalGrid); });
+
+  btnLangTitle.addEventListener('click', (e) => { e.stopPropagation(); cycleLang(); });
+  btnLangHome.addEventListener('click', cycleLang);
+  btnVolTitle.addEventListener('click', (e) => { e.stopPropagation(); btnVolTitle.blur(); toggleMute(); });
+  btnFxTitle.addEventListener('click', (e) => { e.stopPropagation(); btnFxTitle.blur(); toggleSimpleMode(); });
+  btnVolHome.addEventListener('click', () => { btnVolHome.blur(); toggleMute(); });
+  btnFxHome.addEventListener('click', () => { btnFxHome.blur(); toggleSimpleMode(); });
+  btnVolPlay.addEventListener('click', (e) => { e.stopPropagation(); btnVolPlay.blur(); toggleMute(); });
+  btnFxPlay.addEventListener('click', (e) => { e.stopPropagation(); btnFxPlay.blur(); toggleSimpleMode(); });
+
+  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && activeModal) { closeModal(); return; }
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (adSimModal.classList.contains('show') || activeModal) return;
+      if (appScreen === 'title') setScreen('home');
+      else if (appScreen === 'home') startGame();
+      else if (appScreen === 'play') triggerAction();
+      else if (appScreen === 'gameover' && performance.now() - endTimestamp > 320) startGame();
+    }
+  });
+
+  // Init
+  resizeCanvas();
+  syncVolButtons();
+  syncFxButtons();
+  shields = GAME_CONFIG.maxShields;
+  checkAutoStageUnlocks(); renderShields(); renderPips(); applyLanguage(); setScreen('title');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
